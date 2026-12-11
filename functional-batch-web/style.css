@@ -1823,7 +1823,7 @@ body.workout-mode #playerScreen {
 .member-view #reviewScreen,
 .member-view #popup { display: none !important; }
 .member-view .member-only { display: block; }
-.member-view .member-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.member-view .member-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; position: sticky; top: 0; z-index: 1; padding: 8px; border-radius: 12px; background: #0f172a; }
 .member-view .member-batch-actions button,
 .member-view #memberRefresh { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: white; cursor: pointer; }
 .member-view .member-batch-actions button.primary { background: #dfc33d; color: #07110e; border-color: #dfc33d; }
