@@ -1470,7 +1470,9 @@ function announceExercise(exercise) {
   };
   // Speech callbacks are unreliable on some browsers. Always provide a timed fallback.
   const fallbackMs = Math.min(6000, Math.max(2500, (exercise.name.trim().split(/\s+/).length + 3) * 400));
-  introTimeout = setTimeout(start, fallbackMs);
+  // Recorded clips signal completion reliably; allow their network loading to
+  // finish rather than cutting the announcement with the native-speech guard.
+  introTimeout = setTimeout(start, recordedVoiceNeeded() ? 12000 : fallbackMs);
   duckMusic();
   speak(`${exercise.name}. ${exercise.reps} reps.`, 1, 1.4, {
     duck: false, restoreOnEnd: false, generation, announcement: true, onend: start,

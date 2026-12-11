@@ -19,6 +19,7 @@ test.beforeEach(async ({ page }) => {
     } });
     HTMLMediaElement.prototype.play = function () {
       if (this.src.includes('/assets/voice/')) {
+        window.__recordedAudio = this;
         window.__audioClips.push(this.src);
         const ended = this.onended;
         if (!window.__holdRecordedAudio) setTimeout(() => ended?.call(this), 20);
@@ -492,4 +493,17 @@ test("count one starts immediately after the announcement and every rep keeps it
   await expect(page.locator('#playerExerciseName')).toHaveText('Shoulder Tap');
   await page.clock.runFor(200);
   await expect(page.locator('#playerExerciseName')).toHaveText('Hip Rotation');
+});
+
+test("Android waits for the actual announcement end without adding a countdown", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 Android 14 wv' });
+    window.__holdRecordedAudio = true;
+  });
+  await play(page);
+  await page.clock.runFor(3000);
+  await expect(page.locator('#repCounter')).toHaveText('0');
+  await page.evaluate(() => { for (let part = 0; part < 3; part++) window.__recordedAudio.onended(); });
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  expect(await page.evaluate(() => window.__audioClips.some(url => /get-ready|\/go\.mp3/.test(url)))).toBe(false);
 });
