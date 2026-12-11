@@ -58,18 +58,23 @@
       type="text"
       id="searchInput"
       placeholder="Search exercises..."
-      onkeyup="filterExercises()"
+      oninput="filterExercises()"
     />
 
     <div class="selected-count">
       Selected: <span id="selectedCount">0</span> exercises
     </div>
 
+    <div class="library-layout">
     <div id="exerciseList" class="exercise-list"></div>
-
+    <aside id="batchSelection" class="batch-selection" aria-label="Exercises added to batch">
+      <h2>Your batch <span id="selectionTotal">0</span></h2>
+      <ol id="selectedExercises" aria-live="polite" aria-relevant="additions removals"></ol>
     <div class="bottom-actions">
       <button id="libraryBackBtn" onclick="cancelLibrary()">Cancel / Back</button>
       <button id="libraryContinueBtn" class="primary" onclick="continueFromLibrary()">View Batch / Continue</button>
+    </div>
+    </aside>
     </div>
   </div>
 
@@ -183,6 +188,7 @@
    <div class="player-heading">
    <h1 id="playerExerciseName"></h1>
    <p id="variationIndex" class="variation-text"></p>
+   <p id="playerVideoStatus" class="muted" role="status"></p>
    </div>
 
    <!-- VIDEO -->
@@ -227,7 +233,7 @@
 
 </div>
 
-<script src="https://www.youtube.com/iframe_api"></script>
+<script defer src="https://www.youtube.com/iframe_api"></script>
 
   <script src="app.js"></script>
 </body>

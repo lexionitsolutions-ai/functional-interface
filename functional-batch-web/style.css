@@ -12,6 +12,110 @@ body {
   box-sizing: border-box;
 }
 
+/* Keep the selected sequence visible while browsing the grouped library. */
+.library-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 24px;
+  align-items: start;
+}
+.library-layout .exercise-list { margin-top: 0; min-width: 0; }
+#searchInput { transition: border-color .2s, box-shadow .2s; }
+.exercise-section { margin-bottom: 28px; }
+.exercise-section h2 { color: #fbbf24; margin: 10px 0 14px; }
+.exercise-item small, #selectedExercises small {
+  display: block;
+  margin-top: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 400;
+}
+.batch-selection {
+  position: sticky;
+  top: 20px;
+  padding: 18px;
+  border: 1px solid #475569;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  box-shadow: 0 12px 30px #0005;
+}
+.batch-selection h2 { color: #f8fafc; margin: 0 0 12px; }
+#selectionTotal { color: #fbbf24; }
+#selectedExercises {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: calc(100dvh - 290px);
+  overflow-y: auto;
+}
+#selectedExercises li {
+  padding: 12px 0;
+  border-bottom: 1px solid #334155;
+  overflow-wrap: anywhere;
+}
+#selectedExercises li > div { display: flex; gap: 8px; margin-top: 8px; }
+#selectedExercises button {
+  padding: 7px 10px;
+  color: white;
+  border: 1px solid #475569;
+  background: #334155;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.selection-empty { color: #94a3b8; font-size: 13px; line-height: 1.5; }
+.batch-selection .bottom-actions { display: grid; gap: 8px; margin-top: 14px; }
+.batch-selection .bottom-actions button { min-height: 44px; }
+.batch-selection .bottom-actions button:not(.primary) {
+  border: 1px solid #475569;
+  background: #0f172a;
+  color: #f8fafc;
+  border-radius: 10px;
+  cursor: pointer;
+}
+#playerVideoStatus { margin: 0; font-size: 11px; color: #cbd5e1; }
+#playerVideoStatus:empty { display: none; }
+@media (orientation: landscape) {
+  #libraryScreen > h1,
+  #libraryScreen > input,
+  #libraryScreen > .selected-count { max-width: calc(100% - 364px); }
+  .batch-selection {
+    position: fixed;
+    top: 14px;
+    right: 20px;
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 340px;
+    max-height: calc(100dvh - 94px);
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+  }
+  .batch-selection h2, .batch-selection .bottom-actions { flex-shrink: 0; }
+  #selectedExercises { flex: 1; min-height: 0; max-height: none; }
+}
+@media (orientation: portrait) {
+  #searchInput { width: 100%; max-width: 100%; }
+  .library-layout { display: block; }
+  #libraryScreen { padding-bottom: calc(31dvh + 110px); }
+  .batch-selection {
+    position: fixed;
+    inset: auto 12px calc(70px + env(safe-area-inset-bottom));
+    z-index: 1001;
+    max-height: 31dvh;
+    padding: 10px 12px;
+    border-radius: 14px 14px 0 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .batch-selection h2 { font-size: 15px; margin-bottom: 4px; }
+  #selectedExercises { flex: 1; min-height: 0; max-height: none; }
+  #selectedExercises li { padding: 6px 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+  #selectedExercises small { font-size: 10px; margin-top: 3px; }
+  #selectedExercises li > div { flex-shrink: 0; gap: 4px; margin: 0; }
+  #selectedExercises button { min-height: 36px; font-size: 10px; padding: 4px 7px; }
+  .batch-selection .bottom-actions { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+  .batch-selection .bottom-actions button { font-size: 11px; padding: 6px; }
+}
+
 *,
 *::before,
 *::after {
