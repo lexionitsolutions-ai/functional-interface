@@ -1,4 +1,12 @@
 {
-  "name": "functional-batch-interface", "private": true, "version": "2.0.0",
-  "scripts": { "setup": "npm --prefix functional-batch-web ci", "build": "npm --prefix functional-batch-web run build", "start": "npm --prefix functional-batch-web start", "test": "npm --prefix functional-batch-web test" }
+  "name": "functional-batch-interface",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": ""
 }

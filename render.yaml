@@ -3,16 +3,14 @@ services:
     name: functional-batch-interface
     runtime: node
     plan: free
+    region: oregon
     rootDir: functional-batch-web
-    buildCommand: npm ci && npm run build
+    buildCommand: npm install
     startCommand: npm start
     healthCheckPath: /api/health
+    autoDeployTrigger: commit
     envVars:
       - key: NODE_ENV
         value: production
-      - key: NODE_VERSION
-        value: 24
-      - key: SUPABASE_URL
-        sync: false
-      - key: SUPABASE_PUBLISHABLE_KEY
+      - key: MONGO_URI
         sync: false

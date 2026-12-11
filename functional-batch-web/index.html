@@ -1,320 +1,237 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width,initial-scale=1,viewport-fit=cover"
-    />
-    <meta name="theme-color" content="#020617" />
-    <meta
-      name="description"
-      content="Plan functional fitness classes, build your exercise library, and coach every rep with music and voice counting."
-    />
-    <title>Zenith • Functional Studio</title>
-    <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="/style.css" />
-    <script type="module" src="/app.js"></script>
-  </head>
-  <body>
-    <div id="notice" role="status" aria-live="polite" hidden></div>
-    <section id="startup" class="empty" role="status" aria-live="polite">
-      <h1>Zenith Functional Studio</h1>
-      <p id="startupMessage">Opening the shared testing workspace?</p>
-      <button id="startupRetry" hidden>Retry connection</button>
-    </section>
-    <div id="workspace" hidden>
-      <aside class="sidebar">
-        <a class="brand" href="/"
-          >Z<span>ZENITH<br /><small>FUNCTIONAL STUDIO</small></span></a
-        >
-        <p class="eyebrow">WORKSPACE</p>
-        <nav>
-          <button data-page="batches" class="nav active">
-            ▦ &nbsp; My batches</button
-          ><button data-page="library" class="nav">
-            ↗ &nbsp; Exercise library</button
-          ><button data-page="history" class="nav">
-            ◷ &nbsp; Session history
-          </button>
-        </nav>
-        <div class="sidebar-footer">
-          <p class="muted">Made for movement.</p>
-        </div>
-      </aside>
-      <main>
-        <header class="topbar">
-          <span>OPEN TESTING WORKSPACE</span
-          ><span id="connection" class="status">● Connected to Supabase</span>
-        </header>
-        <section id="batches" class="page">
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">THE NEXT SESSION STARTS HERE</p>
-              <h1>My batches<span class="accent">.</span></h1>
-              <p class="muted">Thoughtful programming. Effortless delivery.</p>
-            </div>
-          </div>
-          <div class="top-actions">
-            <button data-page="library" class="action-card">Video Library</button>
-            <button id="newBatch" class="action-card primary">+ Create batch</button>
-          </div>
-          <div id="stats" class="stats"></div>
-          <div class="section-heading">
-            <h2>Your training plans</h2>
-            <div class="actions">
-              <button id="importTemplates">Load starter batches</button
-              ><button id="importLocal">Import old browser data</button
-              ><button id="refresh">Refresh</button>
-            </div>
-          </div>
-          <div id="batchList" class="batch-grid"></div>
-        </section>
-        <section id="library" class="page" hidden>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">A TOOLKIT FOR EVERY CLASS</p>
-              <h1>Exercise library<span class="accent">.</span></h1>
-              <p class="muted">
-                Reusable video clips. Your own variations, saved across devices.
-              </p>
-            </div>
-            <button id="newVariation" class="primary">+ Add variation</button>
-          </div>
-          <label class="search"
-            >Search exercises<input
-              id="search"
-              type="search"
-              placeholder="Try squats, plank, shoulder…"
-          /></label>
-          <div id="libraryList" class="library-grid"></div>
-        </section>
-        <section id="history" class="page" hidden>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">THE WORK ADDS UP</p>
-              <h1>Session history<span class="accent">.</span></h1>
-              <p class="muted">
-                Completed sessions from your coaching workspace.
-              </p>
-            </div>
-          </div>
-          <div id="historyList"></div>
-        </section>
-        <section id="editor" class="page" hidden>
-          <button id="backFromEditor" class="text-button">
-            ← Back to batches
-          </button>
-          <div class="page-heading">
-            <div>
-              <p class="eyebrow">BUILD THE SESSION</p>
-              <h1 id="editorTitle">Create a batch.</h1>
-            </div>
-            <div class="actions">
-              <button id="previewBatch">▶ Preview workout</button
-              ><button id="saveBatch" class="primary">Save batch</button>
-            </div>
-          </div>
-          <div class="editor-layout">
-            <div class="panel">
-              <label
-                >Batch name<input
-                  id="batchName"
-                  maxlength="100"
-                  placeholder="e.g. Monday full body" /></label
-              ><label
-                >Coach notes<textarea
-                  id="batchDescription"
-                  maxlength="1000"
-                  placeholder="Focus, equipment, and cues for this class"
-                ></textarea></label
-              ><label>Background music<select id="batchMusic"></select></label
-              ><label
-                >Rest between exercises (seconds)<input
-                  id="batchRest"
-                  type="number"
-                  min="0"
-                  max="300"
-                  step="1"
-                  value="10"
-              /></label>
-              <p class="muted">
-                A 3-second countdown starts each session. Rest gives your class
-                time to reset.
-              </p>
-              <div id="editorSummary" class="summary"></div>
-              <div class="actions">
-                <button id="duplicateBatch">Duplicate</button
-                ><button id="deleteBatch" class="danger">Delete batch</button>
-              </div>
-            </div>
-            <div>
-              <div class="section-heading">
-                <h2>Exercise sequence</h2>
-                <button id="addExercise" class="primary">+ Add exercise</button>
-              </div>
-              <div id="sequence"></div>
-            </div>
-          </div>
-        </section>
-      </main>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" href="data:," />
+  <title>Zenith Fitness – Functional Interface</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+
+<body>
+  <!-- APP BOTTOM NAVIGATION -->
+  
+  <div class="bottom-nav">
+  <div class="nav-item active" onclick="goHome()">
+    <div class="nav-icon">🏠</div>
+    <div class="nav-label">Home</div>
+  </div>
+
+  <div class="nav-item" onclick="startCreateBatch()">
+    <div class="nav-icon">➕</div>
+    <div class="nav-label">Create</div>
+  </div>
+
+  <div class="nav-item" onclick="startWorkout()">
+    <div class="nav-icon">▶</div>
+    <div class="nav-label">Workout</div>
+  </div>
+
+  <div class="nav-item" onclick="openAddVariationScreen()">
+    <div class="nav-icon">+</div>
+    <div class="nav-label">Variation</div>
+  </div>
+
+</div>
+
+  <!-- SCREEN 1 : HOME -->
+  <div id="homeScreen" class="screen active">
+    <h1>Zenith Fitness – Functional Interface</h1>
+
+    <div class="top-actions">
+      <div class="card" onclick="openVideoLibrary()">Video Library</div>
+      <div class="card primary" onclick="startCreateBatch()">Create Batch</div>
     </div>
-    <dialog id="libraryDialog">
-      <div class="dialog-heading">
-        <div>
-          <p class="eyebrow">BUILD YOUR SEQUENCE</p>
-          <h2>Choose an exercise</h2>
-        </div>
-        <button data-close="libraryDialog" aria-label="Close exercise library">
-          ✕
-        </button>
+
+    <h2>My Batches</h2>
+    <div id="batchList" class="batch-list">
+      <p class="muted">No batches created yet</p>
+    </div>
+  </div>
+
+  <!-- SCREEN 2 : VIDEO LIBRARY -->
+  <div id="libraryScreen" class="screen">
+    <h1>Video Library</h1>
+
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="Search exercises..."
+      onkeyup="filterExercises()"
+    />
+
+    <div class="selected-count">
+      Selected: <span id="selectedCount">0</span> exercises
+    </div>
+
+    <div id="exerciseList" class="exercise-list"></div>
+
+    <div class="bottom-actions">
+      <button id="libraryBackBtn" onclick="cancelLibrary()">Cancel / Back</button>
+      <button id="libraryContinueBtn" class="primary" onclick="continueFromLibrary()">View Batch / Continue</button>
+    </div>
+  </div>
+
+<!-- SCREEN : ADD VARIATION -->
+<div id="addVariationScreen" class="screen">
+  <h1>Add Variation</h1>
+
+  <label for="variationNameInput">Variation Name</label>
+  <input type="text" id="variationNameInput" placeholder="Example: Dumbbell Snatch" />
+
+  <label for="variationYoutubeInput">YouTube URL</label>
+  <input type="url" id="variationYoutubeInput" placeholder="Paste YouTube video link" />
+
+  <label for="variationStartInput">Start Time</label>
+  <input type="text" id="variationStartInput" value="0" placeholder="Seconds or 1:24" inputmode="decimal" />
+
+  <label for="variationDurationInput">Loop Duration</label>
+  <input type="text" id="variationDurationInput" placeholder="Seconds or 1:24" inputmode="decimal" />
+
+  <p class="muted">Use seconds, 1:24, or 1.24 for 1 minute 24 seconds.</p>
+
+  <div class="variation-delete-panel">
+    <label for="deleteVariationSelect">Delete Saved Variation</label>
+    <div class="variation-delete-row">
+      <select id="deleteVariationSelect"></select>
+      <button type="button" onclick="deleteCustomVariation()">Delete</button>
+    </div>
+  </div>
+
+  <div class="bottom-actions multi">
+    <button onclick="goHome()">Cancel</button>
+    <button class="primary" onclick="saveCustomVariation()">Add to Library</button>
+  </div>
+</div>
+
+  <!-- ADD THIS BELOW libraryScreen -->
+
+<!-- SCREEN 3 : BATCH REVIEW -->
+<div id="reviewScreen" class="screen">
+  <h1>Batch Review</h1>
+
+  <label for="batchMusicSelect">Background Music</label>
+  <select id="batchMusicSelect"></select>
+
+  <div id="reviewList"></div>
+
+  <div class="bottom-actions multi">
+    <button onclick="openVideoLibrary()">Back / Add Variations</button>
+    <button class="primary" onclick="saveBatch()">Save Batch</button>
+  </div>
+</div>
+
+<!-- SCREEN 4 : EXISTING BATCH -->
+<div id="existingBatchScreen" class="screen">
+  <h1 id="existingBatchTitle"></h1>
+
+  <label for="existingBatchMusicSelect">Background Music</label>
+  <select id="existingBatchMusicSelect"></select>
+
+  <div id="existingBatchList"></div>
+
+  <div class="bottom-actions multi">
+    <button onclick="openVideoLibraryFromExisting()">Add Variation</button>
+    <button class="primary" onclick="saveExistingBatch()">Save Changes</button>
+    <button class="primary" onclick="startWorkout()">▶ Play</button>
+    <button onclick="duplicateBatch()">Save New Batch</button>
+    <button onclick="deleteExistingBatch()">Delete Batch</button>
+  </div>
+</div>
+
+
+  <!-- POPUP : ADD EXERCISE -->
+  <div id="popup" class="popup hidden">
+    <div class="popup-content">
+      <h2>Add Exercise</h2>
+
+      <label>Variation Name</label>
+      <input type="text" id="popupName" />
+
+      <button type="button" class="preview-button" onclick="previewPopupVariation()">Preview Variation</button>
+
+      <div id="popupPreview" class="popup-preview hidden">
+        <iframe
+          id="popupPreviewFrame"
+          title="Variation preview"
+          allow="autoplay; encrypted-media; picture-in-picture"
+          allowfullscreen
+        ></iframe>
       </div>
-      <label
-        >Search<input
-          id="pickerSearch"
-          type="search"
-          placeholder="Find an exercise"
-      /></label>
-      <div id="pickerList"></div>
-    </dialog>
-    <dialog id="exerciseDialog">
-      <form id="exerciseForm">
-        <div class="dialog-heading">
-          <h2 id="exerciseTitle">Configure exercise</h2>
-          <button
-            type="button"
-            data-close="exerciseDialog"
-            aria-label="Close exercise form"
-          >
-            ✕
-          </button>
-        </div>
-        <label>Name<input id="exerciseName" required maxlength="100" /></label
-        ><label
-          >YouTube URL or video ID<input id="exerciseVideo" required
-        /></label>
-        <div class="form-grid">
-          <label
-            >Clip start (seconds)<input
-              id="exerciseStart"
-              type="number"
-              min="0"
-              max="86399"
-              step="0.1"
-              required /></label
-          ><label
-            >Clip end (seconds)<input
-              id="exerciseEnd"
-              type="number"
-              min="0.1"
-              max="86400"
-              step="0.1"
-              required /></label
-          ><label class="batch-only"
-            >Repetitions<input
-              id="exerciseReps"
-              type="number"
-              min="1"
-              max="1000"
-              step="1"
-              value="10"
-              required /></label
-          ><label class="batch-only"
-            >Seconds per rep<input
-              id="exercisePace"
-              type="number"
-              min="0.5"
-              max="60"
-              step="0.1"
-              value="2"
-              required
-          /></label>
-        </div>
-        <p class="muted">
-          The selected video segment loops while counting follows your chosen
-          pace.
-        </p>
-        <button type="button" id="previewClip">Preview clip ↗</button>
-        <div id="clipPreview"></div>
-        <p id="exerciseError" class="error" role="alert"></p>
-        <button type="submit" class="primary wide" id="exerciseSubmit">
-          Add to batch
-        </button>
-      </form>
-    </dialog>
-    <section id="player" hidden>
-      <header class="player-top">
-        <a class="brand" href="#">Z<span>ZENITH / LIVE SESSION</span></a
-        ><button id="quitWorkout">End session ✕</button>
-      </header>
-      <div class="player-grid">
-        <div class="video-panel">
-          <div class="player-kicker">
-            <span id="playerBatch"></span><span id="playerPosition"></span>
-          </div>
-          <div class="video-wrap"><div id="youtubePlayer"></div></div>
-          <p id="videoStatus" class="muted">
-            Loading video. Your counter works independently.
-          </p>
-        </div>
-        <div class="counter-panel">
-          <h1 id="playerName"></h1>
-          <p id="upNext" class="muted"></p>
-          <p class="eyebrow" id="phaseLabel">GET READY</p>
-          <div id="repNumber" class="rep-number">3</div>
-          <p id="repDescription">Find your starting position</p>
-          <progress
-            id="exerciseProgress"
-            max="1"
-            value="0"
-            aria-label="Exercise progress"
-          ></progress>
-          <div class="session-metrics">
-            <div>
-              <span class="muted">REMAINING</span
-              ><strong id="remaining">0:00</strong>
-            </div>
-            <div>
-              <span class="muted">SESSION</span
-              ><strong id="sessionProgress">1 / 1</strong>
-            </div>
-          </div>
-          <div class="player-controls">
-            <button id="previousExercise" aria-label="Previous exercise">
-              ←</button
-            ><button id="pauseWorkout" class="primary">Pause</button
-            ><button id="nextExercise" aria-label="Next exercise">→</button>
-          </div>
-          <details class="player-settings">
-          <summary>Audio &amp; display settings</summary>
-          <label class="volume"
-            >Music volume<input
-              id="musicVolume"
-              type="range"
-              min="0"
-              max="1"
-              step="0.05"
-              value="0.5" /></label
-          ><label class="check"
-            ><input id="voiceEnabled" type="checkbox" checked /> Voice
-            counting</label
-          >
-          <p id="musicStatus" class="muted"></p>
-          <button id="fullscreen" class="text-button">
-            Expand to fullscreen ↗
-          </button>
-          </details>
-        </div>
+
+      <label>Reps</label>
+      <input type="number" id="popupReps" min="1" />
+
+      <label>Seconds per Rep</label>
+      <input type="number" id="popupRepTime" step="0.5" min="0.5" />
+
+      <div class="popup-actions">
+        <button onclick="closePopup()">Back</button>
+        <button class="primary" onclick="addToBatch()">Add to Batch</button>
       </div>
-      <audio id="music" loop preload="none"></audio>
-    </section>
-    <dialog id="completion">
-      <p class="eyebrow">SESSION COMPLETE</p>
-      <h2>Strong work.</h2>
-      <p id="completionText"></p>
-      <p id="completionSave" class="muted"></p>
-      <button id="retrySession" hidden>Retry saving session</button
-      ><button id="finishSession" class="primary">Back to batches →</button>
-    </dialog>
-  </body>
+    </div>
+  </div>
+
+ <!-- SCREEN 5 : WORKOUT PLAYER -->
+
+<div id="playerScreen" class="screen">
+<audio id="bgMusic" loop>
+  <source src="assets/gym-beat.mp3" type="audio/mpeg">
+ </audio>
+   <div class="player-shell">
+   <div class="player-heading">
+   <h1 id="playerExerciseName"></h1>
+   <p id="variationIndex" class="variation-text"></p>
+   </div>
+
+   <!-- VIDEO -->
+   <div class="simple-video-wrapper">
+     <div id="youtubePlayer" class="simple-video-frame"></div>
+   </div>
+
+   <div class="player-lower-panel">
+   <div id="nextExerciseFlash" class="next-exercise-flash" style="display:none;"></div>
+
+   <!-- REP STATUS -->
+   <div class="rep-panel">
+     <div class="panel-caption">Rep Counter</div>
+     <div class="rep-row">
+       <span class="rep-label">Reps</span>
+      <span id="repCounter" class="rep-value">0</span>
+      <span class="rep-separator">/</span>
+      <span id="repTarget" class="rep-target">0</span>
+    </div>
+    <div class="exercise-progress">
+      <div id="exerciseProgressFill" class="exercise-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- BATCH PROGRESS -->
+  <div class="progress-panel">
+    <div class="panel-caption">Workout Progress</div>
+    <div class="batch-progress">
+      <div id="batchProgressFill" class="batch-progress-fill"></div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="simple-controls">
+    <button onclick="prevExercise()" aria-label="Previous exercise"><-</button>
+    <button id="pauseBtn" onclick="togglePause()">Pause</button>
+    <button onclick="nextExercise()" aria-label="Next exercise">-></button>
+    <button onclick="quitWorkout()">Quit</button>
+  </div>
+  </div>
+  </div>
+
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+
+  <script src="app.js"></script>
+</body>
 </html>
+
+
+
