@@ -51,7 +51,7 @@
         audio.onended = () => finish(false);
         audio.onerror = () => finish(true);
         audio.src = url(clip);
-        audio.playbackRate = 1;
+        audio.playbackRate = job.rate;
         audio.volume = 1;
         timeout = setTimeout(() => finish(true), 6000);
         try {
@@ -72,14 +72,14 @@
         try { audio.play()?.catch(() => {}); } catch (_) { /* Real clips report playback failures. */ }
       },
       preload(exercises) {
-        const ids = new Set(["get-ready", "go", "reps", "number-1", "number-2", "number-3"]);
+        const ids = new Set(["reps", "number-1"]);
         for (const exercise of exercises) {
           for (const id of clips(`${exercise.name}. ${exercise.reps} reps.`)) ids.add(id);
           for (let rep = 1; rep <= Math.min(100, exercise.reps); rep++) for (const id of numberClips(rep)) ids.add(id);
         }
         for (const id of ids) fetch(url(id), { cache: "force-cache", priority: "low" }).then(response => response.arrayBuffer()).catch(() => {});
       },
-      speak(text, onend) { queue.push({ clips: clips(String(text)), onend }); pump(); },
+      speak(text, onend, rate = 1) { queue.push({ clips: clips(String(text)), onend, rate: Math.max(.75, Math.min(1.5, rate)) }); pump(); },
       cancel,
     };
   };

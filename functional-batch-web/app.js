@@ -1465,18 +1465,16 @@ function announceExercise(exercise) {
   const start = () => {
     if (generation !== playbackGeneration || !workoutActive || isPaused || workoutPhase !== "intro") return;
     clearTimeout(introTimeout); introTimeout = null;
-    restoreMusic(); startCounting(exercise);
     cancelVoice();
+    restoreMusic(); startCounting(exercise);
   };
   // Speech callbacks are unreliable on some browsers. Always provide a timed fallback.
-  introTimeout = setTimeout(start, 12000);
+  const fallbackMs = Math.min(6000, Math.max(2500, (exercise.name.trim().split(/\s+/).length + 3) * 400));
+  introTimeout = setTimeout(start, fallbackMs);
   duckMusic();
-  for (const text of [exercise.name + ". " + exercise.reps + " reps.", "Get ready", "3", "2", "1", "Go"]) {
-    speak(text, 1, text.length === 1 ? 1.2 : 1, {
-      duck: false, restoreOnEnd: false, generation,
-      onend: text === "Go" ? start : null,
-    });
-  }
+  speak(`${exercise.name}. ${exercise.reps} reps.`, 1, 1.4, {
+    duck: false, restoreOnEnd: false, generation, announcement: true, onend: start,
+  });
 }
 
 function duckMusic() { if (bgMusic) bgMusic.volume = .25; }
@@ -1499,8 +1497,12 @@ function moveToNextExerciseAfterVoice() {
 
 function startCounting(exercise, isResume = false) {
   if (!workoutActive || isPaused || !exercise) return;
-  if (!isResume) { currentExercise = exercise; currentRep = 0; exerciseElapsedMs = 0; }
   workoutPhase = "work";
+  if (!isResume) {
+    currentExercise = exercise; currentRep = 1; exerciseElapsedMs = 0;
+    document.getElementById("repCounter").textContent = "1";
+    speak("1", 1.08, 1.2);
+  }
   exerciseLastTickMs = performance.now();
   const generation = playbackGeneration;
   const beatDuration = Math.max(.5, Number(currentExercise.repTime)) * 1000;
@@ -1518,13 +1520,13 @@ function startCounting(exercise, isResume = false) {
     if (next && !nextExerciseFlashShown && totalDuration - elapsed <= 2500) {
       showNextExerciseFlash("Next: " + next.name); nextExerciseFlashShown = true;
     }
-    const rep = Math.min(currentExercise.reps, Math.floor(elapsed / beatDuration));
+    const rep = Math.min(currentExercise.reps, Math.floor(elapsed / beatDuration) + 1);
     if (rep !== currentRep) {
       currentRep = rep;
       document.getElementById("repCounter").textContent = rep;
       if (!voiceBusy()) speak(String(rep), 1.08, 1.2);
     }
-    if (currentRep >= currentExercise.reps && !exerciseCompleted) {
+    if (elapsed >= totalDuration && !exerciseCompleted) {
       exerciseCompleted = true; workoutPhase = "transition";
       clearInterval(repInterval); repInterval = null;
       hideNextExerciseFlash(); moveToNextExerciseAfterVoice();
@@ -1534,6 +1536,7 @@ function startCounting(exercise, isResume = false) {
 
 let preferRecordedVoice = /Android/i.test(navigator.userAgent);
 let voiceGeneration = 0;
+const activeUtterances = new Set();
 const recordedVoice = window.createRecordedVoice({
   names: Object.keys(builtinVariations), aliases: variationAliases,
   onBlocked: () => {
@@ -1548,6 +1551,7 @@ function recordedVoiceNeeded() {
 function cancelVoice() {
   voiceGeneration++;
   try { window.speechSynthesis?.cancel?.(); } catch (_) { /* Some WebViews expose an incomplete service. */ }
+  activeUtterances.clear();
   recordedVoice.cancel();
 }
 function voiceBusy() { return recordedVoice.busy || !!(window.speechSynthesis?.speaking || window.speechSynthesis?.pending); }
@@ -1562,15 +1566,16 @@ function speak(text, pitch = 1, rate = 1, options = {}) {
     options.onend?.();
     if (options.restoreOnEnd !== false) restoreMusic();
   };
-  if (recordedVoiceNeeded()) { recordedVoice.speak(text, complete); return; }
+  if (recordedVoiceNeeded()) { recordedVoice.speak(text, complete, options.announcement ? rate : 1); return; }
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = rate; utterance.pitch = pitch; utterance.volume = 1;
   const voices = speechSynthesis.getVoices();
   const voice = voices.find(v => v.lang === "en-IN") || voices.find(v => v.lang?.startsWith("en") && /female|zira/i.test(v.name)) || voices.find(v => v.lang?.startsWith("en"));
   utterance.lang = voice?.lang || "en-US";
   if (voice) utterance.voice = voice;
-  utterance.onend = complete;
+  utterance.onend = () => { activeUtterances.delete(utterance); complete(); };
   utterance.onerror = () => {
+    activeUtterances.delete(utterance);
     if (generation !== playbackGeneration || voiceToken !== voiceGeneration || !workoutActive || isPaused || finished) return;
     preferRecordedVoice = true;
     if (workoutPhase === "intro") {
@@ -1580,9 +1585,10 @@ function speak(text, pitch = 1, rate = 1, options = {}) {
       announceExercise(currentExercise);
       return;
     }
-    recordedVoice.speak(text, complete);
+    recordedVoice.speak(text, complete, options.announcement ? rate : 1);
   };
-  try { speechSynthesis.speak(utterance); } catch (_) { utterance.onerror(); }
+  activeUtterances.add(utterance);
+  try { speechSynthesis.resume?.(); speechSynthesis.speak(utterance); } catch (_) { utterance.onerror(); }
 }
 
 function togglePause() {

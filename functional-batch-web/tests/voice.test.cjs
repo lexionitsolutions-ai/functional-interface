@@ -54,3 +54,12 @@ test('unavailable audio cannot deadlock the announcement queue', () => {
   while (voice.busy) audio.onerror();
   assert.equal(ended, 1); assert.equal(callbacks.error, 3);
 });
+
+test('announcement playback rate does not change the following rep counting rate', () => {
+  const { voice, audio } = setup();
+  voice.speak('Shoulder Tap. 10 reps.', null, 1.4);
+  voice.speak('1');
+  for (let part = 0; part < 3; part++) { assert.equal(audio.playbackRate, 1.4); audio.onended(); }
+  assert.equal(audio.playbackRate, 1);
+  audio.onended();
+});

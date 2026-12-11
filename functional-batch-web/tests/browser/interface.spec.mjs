@@ -173,19 +173,19 @@ test("pause during introduction resumes the correct exercise; stale speech canno
   await expect(page.locator("#pauseBtn")).toHaveText("Play");
   await page.evaluate(()=>{window.__holdSpeech=false});
   await page.locator("#pauseBtn").click(); await page.clock.runFor(600);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await expect(page.locator("#playerExerciseName")).toHaveText("Shoulder Tap");
 });
 
 test("pause freezes reps and the video loop; next/previous cancel old work and quit stops all playback", async ({ page }) => {
   await play(page); await page.clock.runFor(550);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await page.locator("#pauseBtn").click();
   await page.evaluate(()=>{window.__players[0].time=100});
   const calls=await page.evaluate(()=>window.__players[0].calls.length);
   await page.clock.runFor(5000);
   expect(await page.evaluate(()=>window.__players[0].calls.length)).toBe(calls);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await page.locator("#pauseBtn").click();
   await page.locator('button[onclick="nextExercise()"]').click();
   await expect(page.locator("#playerExerciseName")).toHaveText("Hip Rotation");
@@ -218,7 +218,7 @@ test("stale automatic transitions cannot skip a workout after a manual next", as
   await page.locator('button[onclick="nextExercise()"]').click();
   await page.clock.runFor(250);
   await expect(page.locator("#playerExerciseName")).toHaveText("Hip Rotation");
-  await expect(page.locator("#repCounter")).toHaveText("0");
+  await expect(page.locator("#repCounter")).toHaveText("1");
 });
 
 test("captions are disabled again when the player module changes, and in previews", async ({ page }) => {
@@ -242,9 +242,9 @@ test("missing video, failed speech and blocked music never stall workout control
   await page.locator("#batchList .card").click();
   await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
   await page.clock.runFor(750);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await page.locator("#pauseBtn").click(); await page.clock.runFor(5000);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await page.locator('button[onclick="nextExercise()"]').click();
   await expect(page.locator("#playerExerciseName")).toHaveText("Hip Rotation");
 });
@@ -304,7 +304,7 @@ test("speech that never finishes uses the timed fallback instead of stalling", a
   await open(page); await page.evaluate(()=>{window.__holdSpeech=true});
   await page.locator("#batchList .card").click();
   await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
-  await page.clock.runFor(12600);
+  await page.clock.runFor(2600);
   await expect(page.locator("#repCounter")).toHaveText("1");
   await page.locator("#pauseBtn").click();
   await page.clock.runFor(10000);
@@ -319,7 +319,7 @@ test("late video readiness and embed errors do not reset the workout or pause", 
     player.options.events.onReady({target:player});
     player.options.events.onError({target:player,data:150});
   });
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await expect(page.locator("#pauseBtn")).toHaveText("Play");
   await expect(page.locator("#playerVideoStatus")).toContainText("Video unavailable");
   expect(await page.evaluate(()=>window.__players[0].state)).toBe(2);
@@ -333,7 +333,7 @@ test("rapid skips discard old voice callbacks; video loops the current segment",
     await page.locator('button[onclick="prevExercise()"]').click();
   }
   await page.locator('button[onclick="nextExercise()"]').click();
-  await page.evaluate(()=>window.__utterances.slice(0,-6).forEach(utterance=>utterance.onend?.()));
+  await page.evaluate(()=>window.__utterances.slice(0,-1).forEach(utterance=>utterance.onend?.()));
   await page.clock.runFor(500);
   await expect(page.locator("#playerExerciseName")).toHaveText("Hip Rotation");
   await expect(page.locator("#repCounter")).toHaveText("0");
@@ -362,13 +362,13 @@ test("autoplay blocking and backgrounding pause safely until the coach resumes",
   await expect(page.locator("#pauseBtn")).toHaveText("Play");
   await expect(page.locator("#playerVideoStatus")).toContainText("Playback was blocked");
   await page.clock.runFor(15000);
-  await expect(page.locator("#repCounter")).toHaveText("0");
-  await page.locator("#pauseBtn").click(); await page.clock.runFor(600);
   await expect(page.locator("#repCounter")).toHaveText("1");
+  await page.locator("#pauseBtn").click(); await page.clock.runFor(600);
+  await expect(page.locator("#repCounter")).toHaveText("2");
   await page.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));});
   await expect(page.locator("#pauseBtn")).toHaveText("Play");
   await page.clock.runFor(5000);
-  await expect(page.locator("#repCounter")).toHaveText("1");
+  await expect(page.locator("#repCounter")).toHaveText("2");
 });
 
 test("Zenith member view exposes batches and playback without programming controls", async ({ page }) => {
@@ -419,10 +419,10 @@ test("embedded member playback reports its state and accepts parent close messag
   await expect.poll(()=>page.evaluate(()=>window.messages.at(-1)?.playing)).toBe(false);
 });
 
-test("iPhone variation announcements use normal speed while rep counting retains its pace", async ({ page }) => {
+test("iPhone variation announcements use 1.4x speed while rep counting retains its pace", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1' }));
   await play(page);
-  expect(await page.evaluate(() => window.__utterances[0].rate)).toBe(1);
+  expect(await page.evaluate(() => window.__utterances[0].rate)).toBeCloseTo(1.4, 5);
   await page.clock.runFor(550);
   expect(await page.evaluate(() => window.__utterances.at(-1).rate)).toBeCloseTo(1.2, 5);
 });
@@ -433,17 +433,17 @@ test("Android WebView announces and counts using recorded audio with no speech A
     Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
   });
   await play(page); await page.clock.runFor(650);
-  await expect(page.locator('#repCounter')).toHaveText('1');
+  await expect(page.locator('#repCounter')).toHaveText('2');
   const clips = await page.evaluate(() => window.__audioClips.map(url => new URL(url).pathname));
   expect(clips).toContain('/assets/voice/name-shoulder-tap.mp3');
-  expect(clips).toContain('/assets/voice/get-ready.mp3');
-  expect(clips).toContain('/assets/voice/go.mp3');
+  expect(clips).not.toContain('/assets/voice/get-ready.mp3');
+  expect(clips).not.toContain('/assets/voice/go.mp3');
   expect(clips).toContain('/assets/voice/number-1.mp3');
   await page.locator('#pauseBtn').click();
   const stopped = await page.evaluate(() => window.__audioClips.length);
   await page.clock.runFor(5000);
   expect(await page.evaluate(() => window.__audioClips.length)).toBe(stopped);
-  await expect(page.locator('#repCounter')).toHaveText('1');
+  await expect(page.locator('#repCounter')).toHaveText('2');
   await page.locator('button[onclick="nextExercise()"]').click();
   await page.clock.runFor(200);
   expect(await page.evaluate(() => window.__audioClips.some(url => url.includes('name-hip-rotation.mp3')))).toBe(true);
@@ -459,7 +459,7 @@ test("a broken speech service falls back to recorded announcements without stall
   await page.locator('#batchList .card').click();
   await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
   await page.clock.runFor(750);
-  await expect(page.locator('#repCounter')).toHaveText('1');
+  await expect(page.locator('#repCounter')).toHaveText('2');
   expect(await page.evaluate(() => window.__audioClips.some(url => url.includes('name-shoulder-tap.mp3')))).toBe(true);
 });
 
@@ -471,7 +471,25 @@ test("intentional speech cancellation cannot replay announcements after the time
   });
   await page.locator('#batchList .card').click();
   await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
-  await page.clock.runFor(12600);
+  await page.clock.runFor(2600);
   await expect(page.locator('#repCounter')).toHaveText('1');
   expect(await page.evaluate(() => window.__audioClips.filter(url => !url.includes('silence.mp3')))).toEqual([]);
+});
+
+test("count one starts immediately after the announcement and every rep keeps its full duration", async ({ page }) => {
+  await open(page); await page.evaluate(() => { window.__holdSpeech = true; });
+  await page.locator('#batchList .card').click();
+  await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
+  await expect(page.locator('#repCounter')).toHaveText('0');
+  await page.evaluate(() => window.__utterances[0].onend());
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  expect(await page.evaluate(() => window.__spoken)).toEqual(['Shoulder Tap. 2 reps.', '1']);
+  await page.clock.runFor(450);
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  await page.clock.runFor(50);
+  await expect(page.locator('#repCounter')).toHaveText('2');
+  await page.clock.runFor(450);
+  await expect(page.locator('#playerExerciseName')).toHaveText('Shoulder Tap');
+  await page.clock.runFor(200);
+  await expect(page.locator('#playerExerciseName')).toHaveText('Hip Rotation');
 });

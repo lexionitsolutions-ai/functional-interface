@@ -6,8 +6,8 @@ body {
   font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
   margin: 0;
   padding: 20px;
-  background: radial-gradient(circle at top, #0f172a, #020617 70%);
-  color: white;
+  background: radial-gradient(circle at top, #10201b, #07110e 70%);
+  color: #f8f4e8;
   min-height: 100vh;
   box-sizing: border-box;
 }
@@ -22,11 +22,11 @@ body {
 .library-layout .exercise-list { margin-top: 0; min-width: 0; }
 #searchInput { transition: border-color .2s, box-shadow .2s; }
 .exercise-section { margin-bottom: 28px; }
-.exercise-section h2 { color: #fbbf24; margin: 10px 0 14px; }
+.exercise-section h2 { color: #efd567; margin: 10px 0 14px; }
 .exercise-item small, #selectedExercises small {
   display: block;
   margin-top: 6px;
-  color: #94a3b8;
+  color: #a4aaa1;
   font-size: 12px;
   font-weight: 400;
 }
@@ -34,13 +34,13 @@ body {
   position: sticky;
   top: 20px;
   padding: 18px;
-  border: 1px solid #475569;
+  border: 1px solid #46544b;
   border-radius: 16px;
-  background: linear-gradient(145deg, #1e293b, #0f172a);
+  background: linear-gradient(145deg, #1a2b25, #10201b);
   box-shadow: 0 12px 30px #0005;
 }
-.batch-selection h2 { color: #f8fafc; margin: 0 0 12px; }
-#selectionTotal { color: #fbbf24; }
+.batch-selection h2 { color: #f8f4e8; margin: 0 0 12px; }
+#selectionTotal { color: #efd567; }
 #selectedExercises {
   list-style: none;
   padding: 0;
@@ -50,31 +50,31 @@ body {
 }
 #selectedExercises li {
   padding: 12px 0;
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid #304038;
   overflow-wrap: anywhere;
 }
 #selectedExercises li > div { display: flex; gap: 8px; margin-top: 8px; }
 #selectedExercises button {
   padding: 7px 10px;
-  color: white;
-  border: 1px solid #475569;
-  background: #334155;
+  color: #f8f4e8;
+  border: 1px solid #46544b;
+  background: #304038;
   border-radius: 8px;
   cursor: pointer;
 }
-.selection-empty { color: #94a3b8; font-size: 13px; line-height: 1.5; }
+.selection-empty { color: #a4aaa1; font-size: 13px; line-height: 1.5; }
 .batch-selection .bottom-actions { display: grid; gap: 8px; margin-top: 14px; }
 .batch-selection .bottom-actions button { min-height: 44px; }
 .batch-selection .bottom-actions button:not(.primary) {
-  border: 1px solid #475569;
-  background: #0f172a;
-  color: #f8fafc;
+  border: 1px solid #46544b;
+  background: #10201b;
+  color: #f8f4e8;
   border-radius: 10px;
   cursor: pointer;
 }
-#playerVideoStatus { margin: 0; font-size: 11px; color: #cbd5e1; }
+#playerVideoStatus { margin: 0; font-size: 11px; color: #d2d0c4; }
 #playerVideoStatus:empty { display: none; }
-#voiceStatus { margin: 0; font-size: 11px; color: #fbbf24; }
+#voiceStatus { margin: 0; font-size: 11px; color: #efd567; }
 #voiceStatus:empty { display: none; }
 @media (orientation: landscape) {
   #libraryScreen > h1,
@@ -148,7 +148,7 @@ h1 {
 h2 {
   font-size: 18px;
   margin-bottom: 15px;
-  color: #cbd5e1;
+  color: #d2d0c4;
 }
 
 /* ========================================
@@ -164,27 +164,27 @@ h2 {
 
 .card {
   padding: 25px;
-  background: linear-gradient(145deg, #1e293b, #0f172a);
+  background: linear-gradient(145deg, #1a2b25, #10201b);
   text-align: center;
   border-radius: 18px;
   cursor: pointer;
   font-size: 16px;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   transition: all 0.25s ease;
   box-shadow: 0 10px 25px rgba(0,0,0,0.4);
 }
 
 .card:hover {
   transform: translateY(-6px);
-  border: 1px solid #22c55e;
-  box-shadow: 0 15px 35px rgba(34,197,94,0.35);
+  border: 1px solid #d9b93f;
+  box-shadow: 0 15px 35px rgba(217,185,63, 0.35);
 }
 
 .card.primary {
-  background: linear-gradient(135deg, #f59e0b, #f97316);
+  background: linear-gradient(135deg, #d9b93f, #b69122);
   color: black;
   font-weight: bold;
-  box-shadow: 0 10px 30px rgba(245,158,11,0.4);
+  box-shadow: 0 10px 30px rgba(217,185,63, 0.4);
 }
 
 /* ========================================
@@ -200,10 +200,10 @@ h2 {
 
 /* Each batch item (JS adds elements inside this div) */
 .batch-list > div {
-  background: linear-gradient(145deg, #1e293b, #0f172a);
+  background: linear-gradient(145deg, #1a2b25, #10201b);
   padding: 20px;
   border-radius: 18px;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   text-align: center;
   font-weight: 600;
   cursor: pointer;
@@ -212,9 +212,9 @@ h2 {
 }
 
 .batch-list > div:hover {
-  border: 1px solid #22c55e;
+  border: 1px solid #d9b93f;
   transform: translateY(-5px);
-  box-shadow: 0 15px 30px rgba(34,197,94,0.3);
+  box-shadow: 0 15px 30px rgba(217,185,63, 0.3);
 }
 
 .muted {
@@ -231,17 +231,17 @@ input {
   padding: 12px;
   margin: 10px 0;
   border-radius: 12px;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: white;
+  border: 1px solid #304038;
+  background: #10201b;
+  color: #f8f4e8;
   font-size: 14px;
   outline: none;
   transition: 0.2s ease;
 }
 
 input:focus {
-  border: 1px solid #22c55e;
-  box-shadow: 0 0 10px rgba(34,197,94,0.3);
+  border: 1px solid #d9b93f;
+  box-shadow: 0 0 10px rgba(217,185,63, 0.3);
 }
 
 select {
@@ -249,17 +249,17 @@ select {
   padding: 12px;
   margin: 10px 0;
   border-radius: 12px;
-  border: 1px solid #334155;
-  background: #0f172a;
-  color: white;
+  border: 1px solid #304038;
+  background: #10201b;
+  color: #f8f4e8;
   font-size: 14px;
   outline: none;
   transition: 0.2s ease;
 }
 
 select:focus {
-  border: 1px solid #22c55e;
-  box-shadow: 0 0 10px rgba(34,197,94,0.3);
+  border: 1px solid #d9b93f;
+  box-shadow: 0 0 10px rgba(217,185,63, 0.3);
 }
 
 input,
@@ -280,16 +280,16 @@ button {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #1e293b;
+  background: #1a2b25;
   padding: 14px;
   border-radius: 14px;
   margin-bottom: 10px;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   transition: 0.2s ease;
 }
 
 .exercise-item:hover {
-  border: 1px solid #22c55e;
+  border: 1px solid #d9b93f;
 }
 
 .exercise-item button {
@@ -297,19 +297,19 @@ button {
   border-radius: 8px;
   border: none;
   cursor: pointer;
-  background: #334155;
-  color: white;
+  background: #304038;
+  color: #f8f4e8;
   transition: 0.2s ease;
 }
 
 .exercise-item button:hover {
-  background: #22c55e;
+  background: #d9b93f;
 }
 
 .selected-count {
   margin-top: 10px;
   font-weight: bold;
-  color: #22c55e;
+  color: #d9b93f;
 }
 
 /* ========================================
@@ -321,24 +321,24 @@ button {
 }
 
 button.primary {
-  background: linear-gradient(135deg, #22c55e, #16a34a);
+  background: linear-gradient(135deg, #d9b93f, #b69122);
   border: none;
   padding: 12px 18px;
   border-radius: 12px;
   font-weight: bold;
-  color: white;
+  color: #07110e;
   transition: 0.2s ease;
 }
 
 button.primary:hover {
   transform: scale(1.05);
-  box-shadow: 0 8px 20px rgba(34,197,94,0.4);
+  box-shadow: 0 8px 20px rgba(217,185,63, 0.4);
 }
 
 .variation-delete-panel {
   margin-top: 18px;
   padding-top: 16px;
-  border-top: 1px solid #334155;
+  border-top: 1px solid #304038;
 }
 
 .variation-delete-row {
@@ -384,7 +384,7 @@ button.primary:hover {
 }
 
 .row-actions button:disabled:hover {
-  background: #334155;
+  background: #304038;
 }
 
 /* ========================================
@@ -412,13 +412,13 @@ button.primary:hover {
 }
 
 .popup-content {
-  background: linear-gradient(145deg, #0f172a, #020617);
+  background: linear-gradient(145deg, #10201b, #07110e);
   padding: 25px;
   border-radius: 18px;
   width: 100%;
   max-width: 380px;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
-  border: 1px solid #1e293b;
+  border: 1px solid #1a2b25;
   animation: popupFade 0.25s ease;
 }
 
@@ -444,17 +444,17 @@ button.primary:hover {
   width: 100%;
   min-height: 42px;
   margin: 2px 0 12px;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   border-radius: 10px;
-  background: #1e293b;
-  color: white;
+  background: #1a2b25;
+  color: #f8f4e8;
   font-weight: 700;
   transition: 0.2s ease;
 }
 
 .preview-button:hover {
-  border-color: #22c55e;
-  background: #334155;
+  border-color: #d9b93f;
+  background: #304038;
 }
 
 .popup-preview {
@@ -462,9 +462,9 @@ button.primary:hover {
   aspect-ratio: 16 / 9;
   margin-bottom: 14px;
   overflow: hidden;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   border-radius: 10px;
-  background: #020617;
+  background: #07110e;
 }
 
 .popup-preview.hidden {
@@ -487,7 +487,7 @@ button.primary:hover {
   margin: 20px 0;
   border-radius: 18px;
   overflow: hidden;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
 }
 
 /* ========================================
@@ -513,13 +513,13 @@ button.primary:hover {
   font-size: 20px;
   border-radius: 14px;
   border: none;
-  background: #1e293b;
-  color: white;
+  background: #1a2b25;
+  color: #f8f4e8;
   transition: 0.2s ease;
 }
 
 .player-controls button:hover {
-  background: #22c55e;
+  background: #d9b93f;
   transform: scale(1.05);
 }
 
@@ -545,7 +545,7 @@ button.primary:hover {
 .progress-ring-circle {
   transition: stroke-dashoffset 0.2s linear;
   transform-origin: 50% 50%;
-  filter: drop-shadow(0 0 10px #22c55e);
+  filter: drop-shadow(0 0 10px #d9b93f);
 }
 
 .timer-text {
@@ -713,8 +713,8 @@ button.primary:hover {
   left: 0;
   width: 100%;
   height: 70px;
-  background: linear-gradient(145deg, #0f172a, #020617);
-  border-top: 1px solid #1e293b;
+  background: linear-gradient(145deg, #10201b, #07110e);
+  border-top: 1px solid #1a2b25;
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -727,7 +727,7 @@ button.primary:hover {
   flex-direction: column;
   align-items: center;
   font-size: 12px;
-  color: #94a3b8;
+  color: #a4aaa1;
   cursor: pointer;
   transition: 0.2s ease;
 }
@@ -738,12 +738,12 @@ button.primary:hover {
 }
 
 .nav-item:hover {
-  color: #22c55e;
+  color: #d9b93f;
   transform: translateY(-3px);
 }
 
 .nav-item.active {
-  color: #22c55e;
+  color: #d9b93f;
 }
 
 /* Prevent content hiding behind nav */
@@ -817,7 +817,7 @@ body.workout-mode #playerScreen {
 
 .variation-text {
   margin: 0;
-  color: #94a3b8;
+  color: #a4aaa1;
   font-size: clamp(0.78rem, 1.8vh, 0.95rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -828,18 +828,18 @@ body.workout-mode #playerScreen {
   margin: 0 auto;
   padding: 8px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(34, 211, 238, 0.55);
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.78), rgba(2, 6, 23, 0.85));
-  color: #e6fbff;
+  border: 1px solid rgba(229,197,83, 0.55);
+  background: linear-gradient(135deg, rgba(16,32,27, 0.78), rgba(7,17,14, 0.85));
+  color: #fffbea;
   font-size: clamp(0.9rem, 2.1vh, 1.05rem);
   letter-spacing: 0.02em;
   text-shadow:
-    0 0 6px rgba(34, 211, 238, 0.75),
-    0 0 18px rgba(34, 211, 238, 0.45);
+    0 0 6px rgba(229,197,83, 0.75),
+    0 0 18px rgba(229,197,83, 0.45);
   box-shadow:
-    0 0 0 1px rgba(34, 211, 238, 0.22) inset,
-    0 0 18px rgba(34, 211, 238, 0.22),
-    0 0 34px rgba(167, 139, 250, 0.14);
+    0 0 0 1px rgba(229,197,83, 0.22) inset,
+    0 0 18px rgba(229,197,83, 0.22),
+    0 0 34px rgba(229,197,83, 0.14);
 }
 
 .next-exercise-flash.flash {
@@ -851,17 +851,17 @@ body.workout-mode #playerScreen {
     opacity: 0.18;
     transform: translateY(-1px) scale(0.995);
     box-shadow:
-      0 0 0 1px rgba(34, 211, 238, 0.18) inset,
-      0 0 12px rgba(34, 211, 238, 0.18),
-      0 0 22px rgba(167, 139, 250, 0.10);
+      0 0 0 1px rgba(229,197,83, 0.18) inset,
+      0 0 12px rgba(229,197,83, 0.18),
+      0 0 22px rgba(229,197,83, 0.10);
   }
   40% {
     opacity: 1;
     transform: translateY(0) scale(1);
     box-shadow:
-      0 0 0 1px rgba(34, 211, 238, 0.35) inset,
-      0 0 22px rgba(34, 211, 238, 0.45),
-      0 0 44px rgba(167, 139, 250, 0.22);
+      0 0 0 1px rgba(229,197,83, 0.35) inset,
+      0 0 22px rgba(229,197,83, 0.45),
+      0 0 44px rgba(229,197,83, 0.22);
   }
   75% { opacity: 0.7; }
   100% { opacity: 1; }
@@ -872,7 +872,7 @@ body.workout-mode #playerScreen {
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
   min-height: 0;
   box-sizing: border-box;
@@ -914,9 +914,9 @@ body.workout-mode #playerScreen {
   margin: 0 auto;
   padding: 10px 14px;
   box-sizing: border-box;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   border-radius: 14px;
-  background: linear-gradient(160deg, rgba(30, 41, 59, 0.9), rgba(2, 6, 23, 0.95));
+  background: linear-gradient(160deg, rgba(26,43,37, 0.9), rgba(7,17,14, 0.95));
   box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
 }
 
@@ -933,7 +933,7 @@ body.workout-mode #playerScreen {
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: #a4aaa1;
 }
 
 .rep-row {
@@ -945,7 +945,7 @@ body.workout-mode #playerScreen {
 }
 
 .rep-label {
-  color: #a5b4fc;
+  color: #efd567;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   font-size: clamp(0.74rem, 1.6vh, 0.86rem);
@@ -954,21 +954,21 @@ body.workout-mode #playerScreen {
 .rep-value {
   font-size: clamp(1.6rem, 4.2vh, 2.2rem);
   font-weight: 800;
-  color: #f8fafc;
+  color: #f8f4e8;
 }
 
 .rep-separator,
 .rep-target {
   font-size: clamp(1rem, 2.6vh, 1.3rem);
-  color: #cbd5e1;
+  color: #d2d0c4;
 }
 
 .exercise-progress {
   width: 100%;
   height: 10px;
   border-radius: 999px;
-  background: #0b1220;
-  border: 1px solid #233144;
+  background: #0b1914;
+  border: 1px solid #304038;
   overflow: hidden;
 }
 
@@ -976,7 +976,7 @@ body.workout-mode #playerScreen {
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #f59e0b, #22c55e);
+  background: linear-gradient(90deg, #d9b93f, #d9b93f);
   transition: width 0.2s linear;
 }
 
@@ -986,15 +986,15 @@ body.workout-mode #playerScreen {
   height: 10px;
   box-sizing: border-box;
   border-radius: 999px;
-  background: #0f172a;
-  border: 1px solid #334155;
+  background: #10201b;
+  border: 1px solid #304038;
   overflow: hidden;
 }
 
 .batch-progress-fill {
   width: 0;
   height: 100%;
-  background: linear-gradient(90deg, #22c55e, #14b8a6);
+  background: linear-gradient(90deg, #d9b93f, #e5c553);
   transition: width 0.35s ease;
 }
 
@@ -1010,12 +1010,12 @@ body.workout-mode #playerScreen {
 .simple-controls button {
   padding: 10px 8px;
   border-radius: 10px;
-  border: 1px solid #334155;
+  border: 1px solid #304038;
   font-weight: 700;
   font-size: clamp(0.82rem, 1.9vh, 0.95rem);
   cursor: pointer;
-  background: #1e293b;
-  color: white;
+  background: #1a2b25;
+  color: #f8f4e8;
   transition: 0.2s ease;
 }
 
@@ -1026,23 +1026,23 @@ body.workout-mode #playerScreen {
 
 .simple-controls button:hover {
   transform: translateY(-1px);
-  background: #22c55e;
-  border-color: #22c55e;
-  color: #02130a;
+  background: #d9b93f;
+  border-color: #d9b93f;
+  color: #07110e;
 }
 
 .simple-controls button:last-child:hover {
   background: #dc2626;
   border-color: #dc2626;
-  color: #fff;
+  color: #f8f4e8;
 }
 
 @media (orientation: landscape) {
   body.workout-mode {
     background:
-      radial-gradient(circle at 18% 10%, rgba(34, 197, 94, 0.10), transparent 26%),
-      radial-gradient(circle at 86% 78%, rgba(20, 184, 166, 0.10), transparent 28%),
-      linear-gradient(135deg, #020617 0%, #07111f 48%, #020617 100%);
+      radial-gradient(circle at 18% 10%, rgba(217,185,63, 0.10), transparent 26%),
+      radial-gradient(circle at 86% 78%, rgba(229,197,83, 0.10), transparent 28%),
+      linear-gradient(135deg, #07110e 0%, #0b1914 48%, #07110e 100%);
   }
 
   #playerScreen.active {
@@ -1074,7 +1074,7 @@ body.workout-mode #playerScreen {
     padding: clamp(10px, 1.4vw, 18px);
     box-sizing: border-box;
     background:
-      linear-gradient(180deg, rgba(15, 23, 42, 0.86), rgba(2, 6, 23, 0.94));
+      linear-gradient(180deg, rgba(16,32,27, 0.86), rgba(7,17,14, 0.94));
     box-shadow:
       0 18px 45px rgba(0, 0, 0, 0.38),
       0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -1088,13 +1088,13 @@ body.workout-mode #playerScreen {
     gap: 7px;
     min-width: 0;
     padding-bottom: 4px;
-    border-bottom: 1px solid rgba(51, 65, 85, 0.9);
+    border-bottom: 1px solid rgba(48,64,56, 0.9);
   }
 
   #playerScreen h1 {
     margin: 0;
     max-width: 100%;
-    color: #f8fafc;
+    color: #f8f4e8;
     font-size: clamp(1.55rem, 3.2vw, 3rem);
     line-height: 1.02;
     font-weight: 900;
@@ -1102,7 +1102,7 @@ body.workout-mode #playerScreen {
   }
 
   .variation-text {
-    color: #9fb2c9;
+    color: #b0b6aa;
     font-size: clamp(0.82rem, 1.25vw, 1.08rem);
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -1115,7 +1115,7 @@ body.workout-mode #playerScreen {
     min-height: 0;
     margin: 0;
     border-radius: 10px;
-    border: 1px solid rgba(71, 85, 105, 0.95);
+    border: 1px solid rgba(70,84,75, 0.95);
     background: #000;
     box-shadow:
       0 14px 36px rgba(0, 0, 0, 0.45),
@@ -1175,8 +1175,8 @@ body.workout-mode #playerScreen {
     align-content: center;
     border-radius: 14px;
     background:
-      radial-gradient(circle at 20% 0%, rgba(34, 197, 94, 0.13), transparent 42%),
-      linear-gradient(160deg, rgba(30, 41, 59, 0.94), rgba(2, 6, 23, 0.98));
+      radial-gradient(circle at 20% 0%, rgba(217,185,63, 0.13), transparent 42%),
+      linear-gradient(160deg, rgba(26,43,37, 0.94), rgba(7,17,14, 0.98));
   }
 
   .progress-panel {
@@ -1208,7 +1208,7 @@ body.workout-mode #playerScreen {
     font-size: clamp(3rem, 8vw, 7rem);
     line-height: 0.88;
     font-weight: 950;
-    text-shadow: 0 0 26px rgba(34, 197, 94, 0.20);
+    text-shadow: 0 0 26px rgba(217,185,63, 0.20);
   }
 
   .rep-separator,
@@ -1239,10 +1239,10 @@ body.workout-mode #playerScreen {
     max-height: 64px;
     padding: 0 10px;
     border-radius: 12px;
-    border: 1px solid rgba(76, 98, 132, 0.95);
+    border: 1px solid rgba(72,86,75, 0.95);
     background:
-      linear-gradient(180deg, rgba(35, 48, 70, 0.98), rgba(14, 23, 39, 0.98));
-    color: #f8fafc;
+      linear-gradient(180deg, rgba(34,51,43, 0.98), rgba(15,29,24, 0.98));
+    color: #f8f4e8;
     font-size: clamp(0.9rem, 1vw, 1rem);
     font-weight: 900;
     line-height: 1;
@@ -1252,24 +1252,24 @@ body.workout-mode #playerScreen {
   }
 
   .simple-controls button:nth-child(2) {
-    border-color: rgba(74, 222, 128, 0.95);
-    background: linear-gradient(180deg, #4ade80, #16a34a);
-    color: #03130a;
+    border-color: rgba(239,213,103, 0.95);
+    background: linear-gradient(180deg, #efd567, #b69122);
+    color: #07110e;
     box-shadow:
-      0 14px 26px rgba(34, 197, 94, 0.28),
+      0 14px 26px rgba(217,185,63, 0.28),
       0 1px 0 rgba(255, 255, 255, 0.24) inset;
   }
 
   .simple-controls button:nth-child(3) {
-    border-color: rgba(74, 222, 128, 0.95);
-    background: linear-gradient(180deg, #22c55e, #16a34a);
-    color: #03130a;
+    border-color: rgba(239,213,103, 0.95);
+    background: linear-gradient(180deg, #d9b93f, #b69122);
+    color: #07110e;
   }
 
   .simple-controls button:last-child {
     border-color: rgba(185, 28, 28, 0.95);
     background: linear-gradient(180deg, #991b1b, #6f1616);
-    color: #fff;
+    color: #f8f4e8;
   }
 
   .simple-controls button:hover {
@@ -1340,12 +1340,12 @@ body.workout-mode #playerScreen {
   background: #000;
 
   /* NEW subtle border */
-  border: 2px solid rgba(103, 232, 249, 0.55);
+  border: 2px solid rgba(229,197,83, 0.55);
   border-radius: 8px;
 
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 0 12px rgba(103, 232, 249, 0.10);
+    0 0 12px rgba(229,197,83, 0.10);
 
   overflow: hidden;
 
@@ -1437,9 +1437,9 @@ body.workout-mode #playerScreen {
     padding: 0;
     overflow: hidden;
     background:
-      radial-gradient(circle at top, rgba(34, 197, 94, 0.10), transparent 30%),
-      radial-gradient(circle at bottom, rgba(245, 158, 11, 0.08), transparent 24%),
-      linear-gradient(180deg, #020617 0%, #08111f 45%, #020617 100%);
+      radial-gradient(circle at top, rgba(217,185,63, 0.10), transparent 30%),
+      radial-gradient(circle at bottom, rgba(217,185,63, 0.08), transparent 24%),
+      linear-gradient(180deg, #07110e 0%, #0d1b16 45%, #07110e 100%);
   }
 
   #playerScreen.active {
@@ -1462,9 +1462,9 @@ body.workout-mode #playerScreen {
     border-radius: 0;
     border: 0;
     background:
-      radial-gradient(circle at top, rgba(34, 197, 94, 0.09), transparent 28%),
-      radial-gradient(circle at bottom, rgba(56, 189, 248, 0.08), transparent 30%),
-      linear-gradient(180deg, rgba(4, 11, 24, 0.98) 0%, rgba(6, 15, 30, 0.98) 100%);
+      radial-gradient(circle at top, rgba(217,185,63, 0.09), transparent 28%),
+      radial-gradient(circle at bottom, rgba(229,197,83, 0.08), transparent 30%),
+      linear-gradient(180deg, rgba(7,17,14, 0.98) 0%, rgba(10,23,18, 0.98) 100%);
     box-shadow:
       0 18px 42px rgba(0, 0, 0, 0.42),
       0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -1482,19 +1482,19 @@ body.workout-mode #playerScreen {
   }
 
   .player-shell::before {
-    border: 1px solid rgba(148, 163, 184, 0.08);
+    border: 1px solid rgba(164,170,161, 0.08);
   }
 
   .player-shell::after {
     background:
-      linear-gradient(#67e8f9, #67e8f9) left top / 22px 2px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) left top / 2px 22px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) right top / 22px 2px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) right top / 2px 22px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) left bottom / 22px 2px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) left bottom / 2px 22px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) right bottom / 22px 2px no-repeat,
-      linear-gradient(#67e8f9, #67e8f9) right bottom / 2px 22px no-repeat;
+      linear-gradient(#e5c553, #e5c553) left top / 22px 2px no-repeat,
+      linear-gradient(#e5c553, #e5c553) left top / 2px 22px no-repeat,
+      linear-gradient(#e5c553, #e5c553) right top / 22px 2px no-repeat,
+      linear-gradient(#e5c553, #e5c553) right top / 2px 22px no-repeat,
+      linear-gradient(#e5c553, #e5c553) left bottom / 22px 2px no-repeat,
+      linear-gradient(#e5c553, #e5c553) left bottom / 2px 22px no-repeat,
+      linear-gradient(#e5c553, #e5c553) right bottom / 22px 2px no-repeat,
+      linear-gradient(#e5c553, #e5c553) right bottom / 2px 22px no-repeat;
     opacity: 0.45;
   }
 
@@ -1510,10 +1510,10 @@ body.workout-mode #playerScreen {
     align-content: start;
     padding: 8px 12px 9px;
     text-align: center;
-    border: 1px solid rgba(71, 85, 105, 0.58);
+    border: 1px solid rgba(70,84,75, 0.58);
     border-radius: 14px;
     background:
-      linear-gradient(180deg, rgba(2, 6, 23, 0.72), rgba(2, 6, 23, 0.46));
+      linear-gradient(180deg, rgba(7,17,14, 0.72), rgba(7,17,14, 0.46));
     box-shadow:
       0 10px 24px rgba(0, 0, 0, 0.28),
       0 0 0 1px rgba(255, 255, 255, 0.03) inset;
@@ -1525,16 +1525,16 @@ body.workout-mode #playerScreen {
     font-size: clamp(1.2rem, 2.7vh, 1.65rem);
     line-height: 1.05;
     font-weight: 900;
-    color: #f8fafc;
+    color: #f8f4e8;
     overflow-wrap: anywhere;
     text-shadow:
       0 2px 8px rgba(0, 0, 0, 0.85),
-      0 0 16px rgba(2, 6, 23, 0.75);
+      0 0 16px rgba(7,17,14, 0.75);
   }
 
   .variation-text {
     margin: 0;
-    color: #bae6fd;
+    color: #efd567;
     font-size: clamp(0.76rem, 1.5vh, 0.9rem);
     font-weight: 800;
     letter-spacing: 0.14em;
@@ -1550,14 +1550,14 @@ body.workout-mode #playerScreen {
     justify-content: center;
     padding: 10px 14px;
     border-radius: 14px;
-    border: 1px solid rgba(34, 211, 238, 0.42);
-    background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.98));
-    color: #ecfeff;
+    border: 1px solid rgba(229,197,83, 0.42);
+    background: linear-gradient(135deg, rgba(16,32,27, 0.92), rgba(7,17,14, 0.98));
+    color: #fffbea;
     font-size: clamp(0.88rem, 1.8vh, 1rem);
     font-weight: 600;
     box-shadow:
       0 8px 22px rgba(0, 0, 0, 0.28),
-      0 0 18px rgba(34, 211, 238, 0.10);
+      0 0 18px rgba(229,197,83, 0.10);
   }
 
 .simple-video-wrapper {
@@ -1573,7 +1573,7 @@ body.workout-mode #playerScreen {
 
   box-sizing: border-box;
 
-  border: 2px solid rgba(103, 232, 249, 0.55);
+  border: 2px solid rgba(229,197,83, 0.55);
   border-radius: 8px;
 
   padding: 2px;
@@ -1582,7 +1582,7 @@ body.workout-mode #playerScreen {
 
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 0 12px rgba(103, 232, 249, 0.10);
+    0 0 12px rgba(229,197,83, 0.10);
 
   position: relative;
   overflow: hidden;
@@ -1593,7 +1593,7 @@ body.workout-mode #playerScreen {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: linear-gradient(to top, rgba(2, 6, 23, 0.25), transparent 18%);
+    background: linear-gradient(to top, rgba(7,17,14, 0.25), transparent 18%);
     z-index: 2;
   }
 
@@ -1641,10 +1641,10 @@ body.workout-mode #playerScreen {
     padding: 12px 14px 10px;
     box-sizing: border-box;
     border-radius: 18px;
-    border: 1px solid rgba(71, 85, 105, 0.9);
+    border: 1px solid rgba(70,84,75, 0.9);
     background:
-      radial-gradient(circle at top left, rgba(34, 197, 94, 0.10), transparent 34%),
-      linear-gradient(160deg, rgba(30, 41, 59, 0.95), rgba(2, 6, 23, 0.98));
+      radial-gradient(circle at top left, rgba(217,185,63, 0.10), transparent 34%),
+      linear-gradient(160deg, rgba(26,43,37, 0.95), rgba(7,17,14, 0.98));
     box-shadow:
       0 12px 28px rgba(0, 0, 0, 0.28),
       0 0 0 1px rgba(255, 255, 255, 0.02) inset;
@@ -1656,9 +1656,9 @@ body.workout-mode #playerScreen {
     margin: 0;
     padding: 10px 14px 12px;
     box-sizing: border-box;
-    border: 1px solid rgba(51, 65, 85, 0.9);
+    border: 1px solid rgba(48,64,56, 0.9);
     border-radius: 18px;
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.96), rgba(2, 6, 23, 0.98));
+    background: linear-gradient(180deg, rgba(16,32,27, 0.96), rgba(7,17,14, 0.98));
     box-shadow:
       0 10px 22px rgba(0, 0, 0, 0.2),
       0 0 0 1px rgba(255, 255, 255, 0.02) inset;
@@ -1669,7 +1669,7 @@ body.workout-mode #playerScreen {
     text-align: left;
     font-size: 0.72rem;
     letter-spacing: 0.14em;
-    color: #8fb3cf;
+    color: #b0b6aa;
   }
 
   .rep-row {
@@ -1687,8 +1687,8 @@ body.workout-mode #playerScreen {
     font-size: clamp(2rem, 4.5vh, 2.8rem);
     line-height: 1;
     font-weight: 900;
-    color: #ffffff;
-    text-shadow: 0 0 18px rgba(34, 197, 94, 0.16);
+    color: #f8f4e8;
+    text-shadow: 0 0 18px rgba(217,185,63, 0.16);
   }
 
   .rep-separator,
@@ -1700,30 +1700,30 @@ body.workout-mode #playerScreen {
 
   .exercise-progress {
     height: 12px;
-    background: rgba(2, 6, 23, 0.95);
-    border: 1px solid rgba(51, 65, 85, 0.95);
+    background: rgba(7,17,14, 0.95);
+    border: 1px solid rgba(48,64,56, 0.95);
     box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.45);
   }
 
   .exercise-progress-fill {
-    background: linear-gradient(90deg, #f59e0b 0%, #22c55e 65%, #14b8a6 100%);
+    background: linear-gradient(90deg, #d9b93f 0%, #d9b93f 65%, #e5c553 100%);
     box-shadow:
-      0 0 10px rgba(34, 197, 94, 0.25),
-      0 0 20px rgba(20, 184, 166, 0.16);
+      0 0 10px rgba(217,185,63, 0.25),
+      0 0 20px rgba(229,197,83, 0.16);
   }
 
   .batch-progress {
     width: 100%;
     margin: 0;
     box-sizing: border-box;
-    background: rgba(15, 23, 42, 0.96);
-    border: 1px solid rgba(51, 65, 85, 0.95);
+    background: rgba(16,32,27, 0.96);
+    border: 1px solid rgba(48,64,56, 0.95);
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35);
   }
 
   .batch-progress-fill {
-    background: linear-gradient(90deg, #22c55e 0%, #14b8a6 100%);
-    box-shadow: 0 0 12px rgba(20, 184, 166, 0.22);
+    background: linear-gradient(90deg, #d9b93f 0%, #e5c553 100%);
+    box-shadow: 0 0 12px rgba(229,197,83, 0.22);
   }
 
   .simple-controls {
@@ -1735,17 +1735,17 @@ body.workout-mode #playerScreen {
   .simple-controls button {
     min-height: 48px;
     border-radius: 14px;
-    border: 1px solid rgba(77, 95, 124, 0.9);
+    border: 1px solid rgba(72,86,75, 0.9);
     background:
-      linear-gradient(180deg, rgba(35, 48, 70, 0.98), rgba(12, 20, 35, 0.98));
-    color: #f8fafc;
+      linear-gradient(180deg, rgba(34,51,43, 0.98), rgba(13,27,22, 0.98));
+    color: #f8f4e8;
     font-size: clamp(0.9rem, 1.8vh, 1rem);
     font-weight: 900;
     letter-spacing: 0.01em;
     box-shadow:
       0 12px 22px rgba(0, 0, 0, 0.34),
       0 1px 0 rgba(255, 255, 255, 0.14) inset,
-      0 -1px 0 rgba(2, 6, 23, 0.55) inset;
+      0 -1px 0 rgba(7,17,14, 0.55) inset;
     transition:
       transform 0.18s ease,
       border-color 0.18s ease,
@@ -1755,20 +1755,20 @@ body.workout-mode #playerScreen {
 
   .simple-controls button:first-child,
   .simple-controls button:nth-child(3) {
-    border-color: rgba(76, 98, 132, 0.95);
-    color: #e5efff;
+    border-color: rgba(72,86,75, 0.95);
+    color: #f8f4e8;
     font-size: clamp(1.12rem, 2.15vh, 1.32rem);
-    text-shadow: 0 1px 8px rgba(15, 23, 42, 0.8);
+    text-shadow: 0 1px 8px rgba(16,32,27, 0.8);
   }
 
   .simple-controls button:nth-child(2) {
-    border-color: rgba(74, 222, 128, 0.95);
+    border-color: rgba(239,213,103, 0.95);
     background:
-      linear-gradient(180deg, #4ade80 0%, #22c55e 48%, #16a34a 100%);
-    color: #03130a;
+      linear-gradient(180deg, #efd567 0%, #d9b93f 48%, #b69122 100%);
+    color: #07110e;
     text-shadow: 0 1px 0 rgba(255, 255, 255, 0.16);
     box-shadow:
-      0 14px 28px rgba(34, 197, 94, 0.34),
+      0 14px 28px rgba(217,185,63, 0.34),
       0 1px 0 rgba(255, 255, 255, 0.34) inset,
       0 -1px 0 rgba(5, 46, 22, 0.45) inset;
   }
@@ -1776,10 +1776,10 @@ body.workout-mode #playerScreen {
   .simple-controls button:hover,
   .simple-controls button:active {
     transform: translateY(-1px) scale(1.01);
-    border-color: rgba(148, 163, 184, 0.9);
+    border-color: rgba(164,170,161, 0.9);
     background:
-      linear-gradient(180deg, rgba(51, 65, 85, 0.98), rgba(17, 27, 45, 0.98));
-    color: #f8fafc;
+      linear-gradient(180deg, rgba(48,64,56, 0.98), rgba(16,32,27, 0.98));
+    color: #f8f4e8;
     box-shadow:
       0 14px 26px rgba(0, 0, 0, 0.36),
       0 1px 0 rgba(255, 255, 255, 0.16) inset;
@@ -1787,26 +1787,26 @@ body.workout-mode #playerScreen {
 
   .simple-controls button:nth-child(2):hover,
   .simple-controls button:nth-child(2):active {
-    border-color: rgba(134, 239, 172, 1);
+    border-color: rgba(255,251,234, 1);
     background:
-      linear-gradient(180deg, #86efac 0%, #22c55e 55%, #16a34a 100%);
-    color: #03130a;
+      linear-gradient(180deg, #fffbea 0%, #d9b93f 55%, #b69122 100%);
+    color: #07110e;
     box-shadow:
-      0 16px 30px rgba(34, 197, 94, 0.42),
+      0 16px 30px rgba(217,185,63, 0.42),
       0 1px 0 rgba(255, 255, 255, 0.38) inset;
   }
 
   .simple-controls button:last-child {
     background: linear-gradient(180deg, #991b1b, #5f1111);
     border-color: rgba(185, 28, 28, 0.95);
-    color: #fff;
+    color: #f8f4e8;
   }
 
   .simple-controls button:last-child:hover,
   .simple-controls button:last-child:active {
     background: linear-gradient(180deg, #dc2626, #b91c1c);
     border-color: #ef4444;
-    color: #fff;
+    color: #f8f4e8;
     box-shadow: 0 10px 22px rgba(220, 38, 38, 0.28);
   }
 }
@@ -1825,14 +1825,14 @@ body.workout-mode #playerScreen {
 .member-view #reviewScreen,
 .member-view #popup { display: none !important; }
 .member-view .member-only { display: block; }
-.member-view .member-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; position: sticky; top: 0; z-index: 1; padding: 8px; border-radius: 12px; background: #0f172a; }
+.member-view .member-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0; position: sticky; top: 0; z-index: 1; padding: 8px; border-radius: 12px; background: #10201b; }
 .member-view .member-batch-actions button,
-.member-view #memberRefresh { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: white; cursor: pointer; }
-.member-view .member-batch-actions button.primary { background: #dfc33d; color: #07110e; border-color: #dfc33d; }
+.member-view #memberRefresh { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid #46544b; background: #1a2b25; color: #f8f4e8; cursor: pointer; }
+.member-view .member-batch-actions button.primary { background: #d9b93f; color: #07110e; border-color: #d9b93f; }
 .member-view #memberRefresh { margin-top: 18px; }
 .member-view #homeScreen h2 { font-size: 14px; font-weight: 400; line-height: 1.5; }
 .member-view .batch-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-.member-view .batch-list > div { text-align: left; justify-content: flex-start; min-height: 88px; border-color: #dfc33d44; }
-.member-view .batch-list > div:focus-visible { outline: 2px solid #dfc33d; outline-offset: 3px; }
+.member-view .batch-list > div { text-align: left; justify-content: flex-start; min-height: 88px; border-color: #d9b93f44; }
+.member-view .batch-list > div:focus-visible { outline: 2px solid #d9b93f; outline-offset: 3px; }
 .member-view body.workout-mode { padding: 0; }
 .member-view #playerScreen { padding-bottom: 0; }
