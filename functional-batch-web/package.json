@@ -3,9 +3,13 @@
   "private": true,
   "scripts": {
     "postinstall": "npm --prefix backend install",
-    "start": "node backend/server.js"
+    "start": "node backend/server.js",
+    "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
-    "mongoose": "^9.2.3"
+    "@supabase/supabase-js": "2.120.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

@@ -1,15 +1,12 @@
 const {
-  Batch,
-  connectToDatabase,
-  normalizeBatchPayload,
+  updateBatch,
+  deleteBatch,
   sendError,
   validateBatchPayload
 } = require("../_db");
 
 module.exports = async function handler(req, res) {
   try {
-    await connectToDatabase();
-
     const { id } = req.query || {};
     if (!id) {
       return sendError(res, 400, "Batch id is required");
@@ -21,11 +18,7 @@ module.exports = async function handler(req, res) {
         return sendError(res, 400, validationError);
       }
 
-      const updated = await Batch.findByIdAndUpdate(
-        id,
-        normalizeBatchPayload(req.body),
-        { new: true, runValidators: true }
-      );
+      const updated = await updateBatch(id, req.body);
 
       if (!updated) {
         return sendError(res, 404, "Batch not found");
@@ -35,7 +28,7 @@ module.exports = async function handler(req, res) {
     }
 
     if (req.method === "DELETE") {
-      const deleted = await Batch.findByIdAndDelete(id);
+      const deleted = await deleteBatch(id);
 
       if (!deleted) {
         return sendError(res, 404, "Batch not found");

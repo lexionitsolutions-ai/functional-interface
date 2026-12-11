@@ -35,19 +35,6 @@ if errorlevel 1 (
   exit /b 1
 )
 
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $client = [Net.Sockets.TcpClient]::new(); $client.Connect('127.0.0.1', 27017); $client.Close(); exit 0 } catch { exit 1 }"
-if errorlevel 1 (
-  echo MongoDB is not reachable on 127.0.0.1:27017.
-  echo.
-  echo If MongoDB is installed as a Windows service, start it with:
-  echo   net start MongoDB
-  echo.
-  echo Then run this launcher again.
-  echo.
-  pause
-  exit /b 1
-)
-
 if not exist "%BACKEND_DIR%\node_modules" (
   echo Installing backend dependencies...
   pushd "%BACKEND_DIR%"

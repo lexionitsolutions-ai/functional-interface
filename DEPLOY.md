@@ -1,91 +1,11 @@
-# Deploy Functional Batch Interface
+# Deployment
 
-This project is ready to deploy as a single public web app:
+The interface, player, and announcements are restored from August commit 159efcd. The backend uses the existing Supabase fb_batches table through compatible /api/batches endpoints. Existing Supabase batches remain available, and RLS continues to restrict requests to the shared public testing workspace. No MongoDB connection is used.
 
-- Express serves the frontend and API from one service.
-- MongoDB runs separately, ideally on MongoDB Atlas.
+Vercel project: functional-interface. Root directory: functional-batch-web. Framework: Other. Install: npm install. No build command or output-directory override is required; the August interface is served directly. Node: 24.x.
 
-## Recommended stack
+Environment variables: SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. Use the public/publishable key, never a secret or service-role key. Existing policies and schema are preserved in supabase/migrations; no database changes are required for this release.
 
-- App hosting: Render Web Service
-- Database: MongoDB Atlas
+The backend maps Supabase id and music_key fields to the August interface's _id and musicKey fields. Editing a batch preserves its other Supabase metadata. New batches use zero rest to match the August player. Custom variations retain the August interface's browser-local storage behavior.
 
-## Files added for deployment
-
-- `render.yaml`
-- `functional-batch-web/backend/.env.example`
-
-## 1. Put the code in GitHub
-
-Render deploys from a Git repository. Push this project to GitHub, GitLab, or Bitbucket.
-
-## 2. Create a MongoDB Atlas database
-
-Create an Atlas cluster and copy your driver connection string.
-
-Example format:
-
-```text
-mongodb+srv://USERNAME:PASSWORD@cluster0.xxxxx.mongodb.net/functionalBatchDB?retryWrites=true&w=majority
-```
-
-Make sure:
-
-- you replace `USERNAME` and `PASSWORD`
-- the password is URL-escaped if it contains special characters
-- Atlas Network Access allows connections from the internet, or from Render specifically if you later tighten it
-
-## 3. Deploy on Render
-
-### Option A: Use `render.yaml`
-
-1. Push this repo to GitHub.
-2. In Render, choose `New` -> `Blueprint`.
-3. Select the repo.
-4. Render will detect `render.yaml`.
-5. Set the `MONGO_URI` secret when prompted.
-6. Create the service.
-
-### Option B: Create the web service manually
-
-Use these values:
-
-- Runtime: `Node`
-- Root Directory: `functional-batch-web`
-- Build Command: `npm install`
-- Start Command: `npm start`
-- Health Check Path: `/api/health`
-
-Environment variables:
-
-- `NODE_ENV=production`
-- `MONGO_URI=<your Atlas connection string>`
-
-## 4. After deploy
-
-Your app will be available at:
-
-```text
-https://<your-service-name>.onrender.com/
-```
-
-Useful checks:
-
-- App: `/`
-- Health: `/api/health`
-- API: `/api/batches`
-
-## Local run
-
-From `functional-batch-web/backend`:
-
-```powershell
-$env:MONGO_URI="mongodb://127.0.0.1:27017/functionalBatchDB"
-npm start
-```
-
-## Notes
-
-- The frontend now uses same-origin API calls in production.
-- If you open `index.html` directly from disk, it falls back to `http://127.0.0.1:5000`.
-- Render gives the app a public `.onrender.com` URL automatically.
+Health: /api/health. Batch CRUD: /api/batches and /api/batches/:id.

@@ -1,19 +1,14 @@
 const {
-  Batch,
-  connectToDatabase,
-  normalizeBatchPayload,
-  seedBatchesIfEmpty,
+  listBatches,
+  createBatch,
   sendError,
   validateBatchPayload
 } = require("./_db");
 
 module.exports = async function handler(req, res) {
   try {
-    await connectToDatabase();
-
     if (req.method === "GET") {
-      await seedBatchesIfEmpty();
-      const batches = await Batch.find().sort({ createdAt: -1 });
+      const batches = await listBatches();
       return res.status(200).json(batches);
     }
 
@@ -23,7 +18,7 @@ module.exports = async function handler(req, res) {
         return sendError(res, 400, validationError);
       }
 
-      const batch = await Batch.create(normalizeBatchPayload(req.body));
+      const batch = await createBatch(req.body);
       return res.status(201).json(batch);
     }
 
