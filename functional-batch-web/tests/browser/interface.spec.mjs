@@ -420,10 +420,10 @@ test("embedded member playback reports its state and accepts parent close messag
   await expect.poll(()=>page.evaluate(()=>window.messages.at(-1)?.playing)).toBe(false);
 });
 
-test("iPhone variation announcements use 1.4x speed while rep counting retains its pace", async ({ page }) => {
+test("iPhone variation announcements use 1.2x speed while rep counting retains its pace", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1' }));
   await play(page);
-  expect(await page.evaluate(() => window.__utterances[0].rate)).toBeCloseTo(1.4, 5);
+  expect(await page.evaluate(() => window.__utterances[0].rate)).toBeCloseTo(1.2, 5);
   await page.clock.runFor(550);
   expect(await page.evaluate(() => window.__utterances.at(-1).rate)).toBeCloseTo(1.2, 5);
 });

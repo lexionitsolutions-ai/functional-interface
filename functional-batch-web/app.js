@@ -1474,7 +1474,7 @@ function announceExercise(exercise) {
   // finish rather than cutting the announcement with the native-speech guard.
   introTimeout = setTimeout(start, recordedVoiceNeeded() ? 12000 : fallbackMs);
   duckMusic();
-  speak(`${exercise.name}. ${exercise.reps} reps.`, 1, 1.4, {
+  speak(`${exercise.name}. ${exercise.reps} reps.`, 1, 1.2, {
     duck: false, restoreOnEnd: false, generation, announcement: true, onend: start,
   });
 }
