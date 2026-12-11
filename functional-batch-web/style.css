@@ -74,6 +74,8 @@ body {
 }
 #playerVideoStatus { margin: 0; font-size: 11px; color: #cbd5e1; }
 #playerVideoStatus:empty { display: none; }
+#voiceStatus { margin: 0; font-size: 11px; color: #fbbf24; }
+#voiceStatus:empty { display: none; }
 @media (orientation: landscape) {
   #libraryScreen > h1,
   #libraryScreen > input,

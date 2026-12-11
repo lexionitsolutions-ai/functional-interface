@@ -13,7 +13,7 @@ app.all("/api/batches/:id", (req, res) => {
   return require("../api/batches/[id]")({ method: req.method, query: { id: req.params.id }, body: req.body }, res);
 });
 const frontendDir = path.join(__dirname, "..");
-for (const file of ["index.html", "app.js", "style.css", "seed-batches.json"]) {
+for (const file of ["index.html", "app.js", "voice-audio.js", "style.css", "seed-batches.json"]) {
   app.get(`/${file}`, (_req, res) => res.sendFile(path.join(frontendDir, file)));
 }
 app.use("/assets", express.static(path.join(frontendDir, "assets")));

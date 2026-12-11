@@ -9,6 +9,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.__spoken = [];
     window.__utterances = [];
+    window.__audioClips = [];
     Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
       speaking: false, pending: false, getVoices: () => [], cancel() {},
       speak(utterance) {
@@ -16,7 +17,14 @@ test.beforeEach(async ({ page }) => {
         if (!window.__holdSpeech) setTimeout(() => utterance.onend?.(), 20);
       },
     } });
-    HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+    HTMLMediaElement.prototype.play = function () {
+      if (this.src.includes('/assets/voice/')) {
+        window.__audioClips.push(this.src);
+        const ended = this.onended;
+        if (!window.__holdRecordedAudio) setTimeout(() => ended?.call(this), 20);
+      }
+      return Promise.resolve();
+    };
     HTMLMediaElement.prototype.pause = function () {};
     HTMLMediaElement.prototype.load = function () {};
   });
@@ -233,7 +241,7 @@ test("missing video, failed speech and blocked music never stall workout control
   await page.evaluate(()=>{Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true});HTMLMediaElement.prototype.play=()=>Promise.reject(new Error('Autoplay blocked'))});
   await page.locator("#batchList .card").click();
   await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
-  await page.clock.runFor(3600);
+  await page.clock.runFor(750);
   await expect(page.locator("#repCounter")).toHaveText("1");
   await page.locator("#pauseBtn").click(); await page.clock.runFor(5000);
   await expect(page.locator("#repCounter")).toHaveText("1");
@@ -409,4 +417,61 @@ test("embedded member playback reports its state and accepts parent close messag
   await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({type:'zenith-functional-close'},location.origin));
   await expect(child.locator("#existingBatchScreen.active")).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>window.messages.at(-1)?.playing)).toBe(false);
+});
+
+test("iPhone variation announcements use normal speed while rep counting retains its pace", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile Safari/604.1' }));
+  await play(page);
+  expect(await page.evaluate(() => window.__utterances[0].rate)).toBe(1);
+  await page.clock.runFor(550);
+  expect(await page.evaluate(() => window.__utterances.at(-1).rate)).toBeCloseTo(1.2, 5);
+});
+
+test("Android WebView announces and counts using recorded audio with no speech API", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Linux; Android 14; wv) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36' });
+    Object.defineProperty(window, 'speechSynthesis', { value: undefined, configurable: true });
+  });
+  await play(page); await page.clock.runFor(650);
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  const clips = await page.evaluate(() => window.__audioClips.map(url => new URL(url).pathname));
+  expect(clips).toContain('/assets/voice/name-shoulder-tap.mp3');
+  expect(clips).toContain('/assets/voice/get-ready.mp3');
+  expect(clips).toContain('/assets/voice/go.mp3');
+  expect(clips).toContain('/assets/voice/number-1.mp3');
+  await page.locator('#pauseBtn').click();
+  const stopped = await page.evaluate(() => window.__audioClips.length);
+  await page.clock.runFor(5000);
+  expect(await page.evaluate(() => window.__audioClips.length)).toBe(stopped);
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  await page.locator('button[onclick="nextExercise()"]').click();
+  await page.clock.runFor(200);
+  expect(await page.evaluate(() => window.__audioClips.some(url => url.includes('name-hip-rotation.mp3')))).toBe(true);
+  await page.locator('button[onclick="quitWorkout()"]').click();
+  const ended = await page.evaluate(() => window.__audioClips.length);
+  await page.clock.runFor(15000);
+  expect(await page.evaluate(() => window.__audioClips.length)).toBe(ended);
+});
+
+test("a broken speech service falls back to recorded announcements without stalling", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => { speechSynthesis.speak = utterance => setTimeout(() => utterance.onerror?.(), 10); });
+  await page.locator('#batchList .card').click();
+  await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
+  await page.clock.runFor(750);
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  expect(await page.evaluate(() => window.__audioClips.some(url => url.includes('name-shoulder-tap.mp3')))).toBe(true);
+});
+
+test("intentional speech cancellation cannot replay announcements after the timeout", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__holdSpeech = true;
+    speechSynthesis.cancel = () => window.__utterances.forEach(utterance => utterance.onerror?.());
+  });
+  await page.locator('#batchList .card').click();
+  await page.locator('#existingBatchScreen button[onclick="startWorkout()"]').click();
+  await page.clock.runFor(12600);
+  await expect(page.locator('#repCounter')).toHaveText('1');
+  expect(await page.evaluate(() => window.__audioClips.filter(url => !url.includes('silence.mp3')))).toEqual([]);
 });

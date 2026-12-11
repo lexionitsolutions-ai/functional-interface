@@ -1331,6 +1331,9 @@ function startWorkout(index = 0) {
   switchScreen("playerScreen");
   document.querySelector(".bottom-nav").classList.add("hidden");
 
+  recordedVoice.prepare();
+  if (recordedVoiceNeeded()) recordedVoice.preload(activeBatch.exercises);
+  document.getElementById("voiceStatus").textContent = "";
   bgMusic.volume = 0.6;
   applyBatchMusic(activeBatch.musicKey);
   workoutActive = true;
@@ -1428,7 +1431,7 @@ function loadExercise() {
   if (!workoutActive || !activeBatch?.exercises?.length) return;
   playbackGeneration++;
   cancelWorkoutTimers();
-  window.speechSynthesis?.cancel();
+  cancelVoice();
   currentExercise = activeBatch.exercises[currentExerciseIndex];
   currentRep = exerciseElapsedMs = 0;
   exerciseCompleted = nextExerciseFlashShown = false;
@@ -1457,21 +1460,19 @@ function loadExercise() {
 
 function announceExercise(exercise) {
   const generation = playbackGeneration;
-  window.speechSynthesis?.cancel();
+  cancelVoice();
   workoutPhase = "intro";
   const start = () => {
     if (generation !== playbackGeneration || !workoutActive || isPaused || workoutPhase !== "intro") return;
     clearTimeout(introTimeout); introTimeout = null;
     restoreMusic(); startCounting(exercise);
-    window.speechSynthesis?.cancel();
+    cancelVoice();
   };
   // Speech callbacks are unreliable on some browsers. Always provide a timed fallback.
-  const hasSpeech = !!(window.speechSynthesis && window.SpeechSynthesisUtterance);
-  introTimeout = setTimeout(start, hasSpeech ? 12000 : 3000);
-  if (!hasSpeech) return;
+  introTimeout = setTimeout(start, 12000);
   duckMusic();
   for (const text of [exercise.name + ". " + exercise.reps + " reps.", "Get ready", "3", "2", "1", "Go"]) {
-    speak(text, 1.05, text.length === 1 ? 2.35 : 1.8, {
+    speak(text, 1, text.length === 1 ? 1.2 : 1, {
       duck: false, restoreOnEnd: false, generation,
       onend: text === "Go" ? start : null,
     });
@@ -1486,7 +1487,7 @@ function moveToNextExerciseAfterVoice() {
   const deadline = performance.now() + 2000;
   const wait = () => {
     if (generation !== playbackGeneration || !workoutActive || isPaused || workoutPhase !== "transition") return;
-    if (performance.now() < deadline && (window.speechSynthesis?.speaking || window.speechSynthesis?.pending)) {
+    if (performance.now() < deadline && voiceBusy()) {
       transitionTimeout = setTimeout(wait, 80); return;
     }
     transitionTimeout = setTimeout(() => {
@@ -1521,7 +1522,7 @@ function startCounting(exercise, isResume = false) {
     if (rep !== currentRep) {
       currentRep = rep;
       document.getElementById("repCounter").textContent = rep;
-      if (!(window.speechSynthesis?.speaking || window.speechSynthesis?.pending)) speak(String(rep), 1.08, 1.2);
+      if (!voiceBusy()) speak(String(rep), 1.08, 1.2);
     }
     if (currentRep >= currentExercise.reps && !exerciseCompleted) {
       exerciseCompleted = true; workoutPhase = "transition";
@@ -1531,21 +1532,55 @@ function startCounting(exercise, isResume = false) {
   }, 50);
 }
 
-function speak(text, pitch = 1, rate = 1.3, options = {}) {
-  if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+let preferRecordedVoice = /Android/i.test(navigator.userAgent);
+let voiceGeneration = 0;
+const recordedVoice = window.createRecordedVoice({
+  names: Object.keys(builtinVariations), aliases: variationAliases,
+  onBlocked: () => {
+    document.getElementById("voiceStatus").textContent = "Tap Play to enable spoken counting.";
+    if (workoutActive && !isPaused) togglePause();
+  },
+  onError: () => { document.getElementById("voiceStatus").textContent = "Voice audio could not load. Check your connection; counting continues."; },
+});
+function recordedVoiceNeeded() {
+  return preferRecordedVoice || !window.speechSynthesis || !window.SpeechSynthesisUtterance;
+}
+function cancelVoice() {
+  voiceGeneration++;
+  try { window.speechSynthesis?.cancel?.(); } catch (_) { /* Some WebViews expose an incomplete service. */ }
+  recordedVoice.cancel();
+}
+function voiceBusy() { return recordedVoice.busy || !!(window.speechSynthesis?.speaking || window.speechSynthesis?.pending); }
+function speak(text, pitch = 1, rate = 1, options = {}) {
   const generation = options.generation ?? playbackGeneration;
+  const voiceToken = voiceGeneration;
   if (options.duck !== false) duckMusic();
+  let finished = false;
+  const complete = () => {
+    if (finished) return; finished = true;
+    if (generation !== playbackGeneration || voiceToken !== voiceGeneration || !workoutActive || isPaused) return;
+    options.onend?.();
+    if (options.restoreOnEnd !== false) restoreMusic();
+  };
+  if (recordedVoiceNeeded()) { recordedVoice.speak(text, complete); return; }
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = rate; utterance.pitch = pitch; utterance.volume = 1;
   const voices = speechSynthesis.getVoices();
-  const voice = voices.find(v => /female|zira/i.test(v.name)) || voices[0];
+  const voice = voices.find(v => v.lang === "en-IN") || voices.find(v => v.lang?.startsWith("en") && /female|zira/i.test(v.name)) || voices.find(v => v.lang?.startsWith("en"));
+  utterance.lang = voice?.lang || "en-US";
   if (voice) utterance.voice = voice;
-  let finished = false;
-  utterance.onend = utterance.onerror = () => {
-    if (finished) return; finished = true;
-    if (generation !== playbackGeneration || !workoutActive || isPaused) return;
-    options.onend?.();
-    if (options.restoreOnEnd !== false) restoreMusic();
+  utterance.onend = complete;
+  utterance.onerror = () => {
+    if (generation !== playbackGeneration || voiceToken !== voiceGeneration || !workoutActive || isPaused || finished) return;
+    preferRecordedVoice = true;
+    if (workoutPhase === "intro") {
+      playbackGeneration++;
+      clearTimeout(introTimeout);
+      cancelVoice();
+      announceExercise(currentExercise);
+      return;
+    }
+    recordedVoice.speak(text, complete);
   };
   try { speechSynthesis.speak(utterance); } catch (_) { utterance.onerror(); }
 }
@@ -1558,10 +1593,12 @@ function togglePause() {
     btn.textContent = "Play";
     clearInterval(repInterval); clearTimeout(introTimeout); clearTimeout(transitionTimeout);
     repInterval = introTimeout = transitionTimeout = null;
-    window.speechSynthesis?.cancel();
+    cancelVoice();
     bgMusic?.pause(); player?.pauseVideo?.();
   } else {
     isPaused = false; btn.textContent = "Pause";
+    recordedVoice.prepare();
+    document.getElementById("voiceStatus").textContent = "";
     playMusicSafely(); restoreMusic(); player?.playVideo?.();
     if (workoutPhase === "intro") announceExercise(currentExercise);
     else if (workoutPhase === "transition") moveToNextExerciseAfterVoice();
@@ -1584,7 +1621,7 @@ function stopWorkoutPlayback() {
   workoutActive = false; playbackGeneration++;
   cancelWorkoutTimers();
   workoutPhase = "idle"; isPaused = false; loadedVideoId = null;
-  window.speechSynthesis?.cancel(); hideNextExerciseFlash();
+  cancelVoice(); hideNextExerciseFlash();
   player?.pauseVideo?.();
   bgMusic?.pause(); if (bgMusic) bgMusic.currentTime = 0;
   document.querySelector(".bottom-nav").classList.remove("hidden");
