@@ -1,1416 +1,1019 @@
-const videoLibrary = {
-  "Shoulder Tap": { id: "LBp7ez0VzaI", start: 94, end: 100 },
-  "Push-Up Position Jack": { id: "LBp7ez0VzaI", start: 102, end: 108 },
-  "Push-Up Position Toe Touch": { id: "LBp7ez0VzaI", start: 115, end: 126 },
-  "Shoulder Tap Jack": { id: "LBp7ez0VzaI", start: 130, end: 136 },
-  "Squat and Press": { id: "LBp7ez0VzaI", start: 138, end: 150 },
-  "Squat and Side Knee Tuck": { id: "LBp7ez0VzaI", start: 156, end: 165 },
-  "Diamond Push-Up": { id: "LBp7ez0VzaI", start: 175, end: 184 },
-  "Jack and Press": { id: "LBp7ez0VzaI", start: 189, end: 194 },
-  "Side Knee Tuck": { id: "LBp7ez0VzaI", start: 197, end: 207 },
-  "Mountain Climber": { id: "LBp7ez0VzaI", start: 214, end: 223 },
-  "Plank with Side Leg Raises": { id: "LBp7ez0VzaI", start: 228, end: 236 },
-  "DB Military Jog": { id: "LBp7ez0VzaI", start: 239, end: 248 },
-  "Squat Jump": { id: "LBp7ez0VzaI", start: 254, end: 262 },
-  "Burpees": { id: "LBp7ez0VzaI", start: 270, end: 279 },
-  "Wall Sit": { id: "LBp7ez0VzaI", start: 291, end: 300 },
-  "Half Crunches": { id: "LBp7ez0VzaI", start: 306, end: 314 },
-  "Toe Touch": { id: "LBp7ez0VzaI", start: 318, end: 327 },
-  "Heel Touch": { id: "LBp7ez0VzaI", start: 333, end: 339 },
-  "Russian Twist": { id: "LBp7ez0VzaI", start: 345, end: 354 },
-  "Kick Out": { id: "LBp7ez0VzaI", start: 362, end: 370 },
-  "V-Up Hold": { id: "LBp7ez0VzaI", start: 377, end: 382 },
-  "Leg Raises": { id: "LBp7ez0VzaI", start: 387, end: 395 },
-  "Flutter Kicks": { id: "LBp7ez0VzaI", start: 401, end: 408 },
-  "Scissors": { id: "LBp7ez0VzaI", start: 416, end: 423 },
-  "Plank Hold": { id: "LBp7ez0VzaI", start: 426, end: 432 },
-  "Side Plank": { id: "LBp7ez0VzaI", start: 437, end: 444 }
+import { createClient } from "@supabase/supabase-js";
+import builtins from "./library.json";
+import {
+  musicOptions,
+  youtubeId,
+  validateExercise,
+  duration,
+  clock,
+  WorkoutClock,
+} from "./workout.mjs";
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  client: null,
+  batches: [],
+  variations: [],
+  sessions: [],
+  draft: null,
+  dirty: false,
+  exerciseIndex: null,
+  variationId: null,
+  variationMode: false,
+  engine: null,
+  timer: null,
+  player: null,
+  videoReady: false,
+  wakeLock: null,
+  busy: false,
+  sessionRecord: null,
 };
-
-const CUSTOM_VARIATIONS_STORAGE_KEY = "functionalBatchCustomVariations";
-const LOCAL_BATCHES_STORAGE_KEY = "functionalBatchLocalBatches";
-
-const LOCAL_API_BASE_URL = "http://127.0.0.1:5000";
-const isLocalFrontend =
-  window.location.protocol === "file:" ||
-  ["localhost", "127.0.0.1", ""].includes(window.location.hostname);
-const usesBrowserStorage =
-  window.location.protocol === "file:" ||
-  window.location.hostname.endsWith("github.io");
-
-const API_BASE_URL = isLocalFrontend && window.location.port !== "5000"
-  ? LOCAL_API_BASE_URL
-  : "";
-
-function apiUrl(path) {
-  return `${API_BASE_URL}${path}`;
-}
-
-function parseYouTubeVideoId(url) {
-  const raw = String(url || "").trim();
-  if (!raw) return "";
-
-  try {
-    const parsed = new URL(raw);
-    const host = parsed.hostname.replace(/^www\./, "");
-
-    if (host === "youtu.be") {
-      return parsed.pathname.split("/").filter(Boolean)[0] || "";
-    }
-
-    if (host.endsWith("youtube.com")) {
-      if (parsed.searchParams.get("v")) {
-        return parsed.searchParams.get("v");
-      }
-
-      const parts = parsed.pathname.split("/").filter(Boolean);
-      const videoPathKeys = new Set(["embed", "shorts", "live"]);
-      if (videoPathKeys.has(parts[0]) && parts[1]) {
-        return parts[1];
-      }
-    }
-  } catch (_error) {
-    return raw.length === 11 ? raw : "";
-  }
-
-  return "";
-}
-
-function readCustomVariations() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(CUSTOM_VARIATIONS_STORAGE_KEY) || "{}");
-    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
-  } catch (_error) {
-    return {};
-  }
-}
-
-function parseTimeInput(value) {
-  const raw = String(value || "").trim();
-  if (!raw) return NaN;
-
-  if (raw.includes(":")) {
-    const parts = raw.split(":").map(part => part.trim());
-    if (parts.length !== 2) return NaN;
-
-    const minutes = Number(parts[0]);
-    const seconds = Number(parts[1]);
-    if (!Number.isFinite(minutes) || !Number.isFinite(seconds) || seconds < 0 || seconds >= 60) return NaN;
-    return minutes * 60 + seconds;
-  }
-
-  const dotMinutesMatch = raw.match(/^(\d+)\.(\d{2})$/);
-  if (dotMinutesMatch) {
-    const minutes = Number(dotMinutesMatch[1]);
-    const seconds = Number(dotMinutesMatch[2]);
-    if (seconds >= 60) return NaN;
-    return minutes * 60 + seconds;
-  }
-
-  return Number(raw);
-}
-
-function loadCustomVariations() {
-  try {
-    const saved = readCustomVariations();
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-
-    Object.entries(saved).forEach(([name, videoData]) => {
-      if (!name || !videoData || typeof videoData !== "object") return;
-      if (!videoData.id || !Number.isFinite(videoData.start) || !Number.isFinite(videoData.end)) return;
-      videoLibrary[name] = {
-        id: videoData.id,
-        start: videoData.start,
-        end: videoData.end
-      };
-    });
-  } catch (error) {
-    console.warn("Could not load custom variations:", error);
-  }
-}
-
-function persistCustomVariation(name, videoData) {
-  const saved = readCustomVariations();
-  saved[name] = videoData;
-  localStorage.setItem(CUSTOM_VARIATIONS_STORAGE_KEY, JSON.stringify(saved));
-}
-
-function removePersistedCustomVariation(name) {
-  const saved = readCustomVariations();
-  delete saved[name];
-  localStorage.setItem(CUSTOM_VARIATIONS_STORAGE_KEY, JSON.stringify(saved));
-}
-
-function readLocalBatches() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(LOCAL_BATCHES_STORAGE_KEY) || "[]");
-    return Array.isArray(saved) ? saved : [];
-  } catch (_error) {
-    return [];
-  }
-}
-
-function writeLocalBatches(batches) {
-  localStorage.setItem(LOCAL_BATCHES_STORAGE_KEY, JSON.stringify(batches));
-}
-
-function createLocalId() {
-  if (window.crypto && typeof window.crypto.randomUUID === "function") {
-    return window.crypto.randomUUID();
-  }
-
-  return `local-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-}
-
-function cloneBatchExercises(exercises) {
-  return (Array.isArray(exercises) ? exercises : []).map(ex => ({ ...ex }));
-}
-
-function createLocalBatch({ name, musicKey, exercises }) {
-  const now = new Date().toISOString();
-  const batch = {
-    _id: createLocalId(),
-    name,
-    musicKey: musicKey || "energetic",
-    exercises: cloneBatchExercises(exercises),
-    createdAt: now,
-    updatedAt: now
-  };
-  const batches = [batch, ...readLocalBatches()];
-  writeLocalBatches(batches);
-  return batch;
-}
-
-function updateLocalBatch(id, { name, musicKey, exercises }) {
-  const batches = readLocalBatches();
-  const index = batches.findIndex(batch => batch._id === id);
-  if (index === -1) {
-    throw new Error("Batch not found");
-  }
-
-  batches[index] = {
-    ...batches[index],
-    name,
-    musicKey: musicKey || "energetic",
-    exercises: cloneBatchExercises(exercises),
-    updatedAt: new Date().toISOString()
-  };
-  writeLocalBatches(batches);
-  return batches[index];
-}
-
-function deleteLocalBatch(id) {
-  const batches = readLocalBatches();
-  const nextBatches = batches.filter(batch => batch._id !== id);
-  if (nextBatches.length === batches.length) {
-    throw new Error("Batch not found");
-  }
-
-  writeLocalBatches(nextBatches);
-}
-
-async function loadSeedBatches() {
-  try {
-    const response = await fetch("seed-batches.json", { cache: "no-store" });
-    if (!response.ok) return [];
-
-    const batches = await response.json();
-    return Array.isArray(batches) ? batches : [];
-  } catch (_error) {
-    return [];
-  }
-}
-
-async function readErrorMessage(response, fallbackMessage) {
-  const text = await response.text();
-
-  if (!text) {
-    return `${fallbackMessage} (${response.status})`;
-  }
-
-  try {
-    const data = JSON.parse(text);
-    return data.message || `${fallbackMessage} (${response.status})`;
-  } catch (_error) {
-    return `${fallbackMessage} (${response.status})`;
-  }
-}
-
-let currentBatch = [];
-let savedBatches = [];
-let editingIndex = null;
-
-const backgroundMusicOptions = [
-  { key: "energetic", label: "Energetic", src: "assets/gym-beat.mp3" },
-  { key: "peaceful", label: "Peaceful", src: "assets/peaceful.mp3" },
-  { key: "meditation", label: "Meditation", src: "assets/meditation.mp3" },
-  { key: "yoga", label: "Yoga", src: "assets/yoga.mp3" },
-  { key: "nature", label: "Nature / Ambient", src: "assets/nature.mp3" }
-];
-
-let currentBatchMusicKey = "energetic";
-
-let player;
-let loopInterval;
-
-let restSeconds = 10; // default rest time (can customize later)
-let restInterval = null;
-  document.querySelector(".bottom-nav").classList.remove("hidden");
-
-let repInterval = null;
-let workoutActive = false;
-let isPaused = false;
-
-let activeBatch = null;
-let activeBatchIndex = null;
-
-let batchMode = "create"; // "create" | "edit"
-let editingBatchId = null;
-let editingBatchName = "";
-let libraryReturnScreen = "homeScreen";
-
-let currentExerciseIndex = 0;
-let currentRep = 0;
-let currentExercise = null;
-let exerciseElapsedMs = 0;
-let exerciseLastTickMs = null;
-let exerciseCompleted = false;
-let nextExerciseFlashShown = false;
-let playerReady = false;
-let loadedVideoId = null;
-
-function hideNextExerciseFlash() {
-  const el = document.getElementById("nextExerciseFlash");
-  if (!el) return;
-  el.style.display = "none";
-  el.classList.remove("flash");
-  el.textContent = "";
-}
-
-function showNextExerciseFlash(text) {
-  const el = document.getElementById("nextExerciseFlash");
-  if (!el) return;
-  el.textContent = text;
-  el.style.display = "block";
-  el.classList.remove("flash");
-  void el.offsetWidth; // restart animation
-  el.classList.add("flash");
-}
-
-let bgMusic = document.getElementById("bgMusic");
-let beatInterval = null;
-let bgMusicLoadErrorShown = false;
-
-
-
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player("youtubePlayer", {
-    playerVars: {
-      autoplay: 0,
-      controls: 0,
-      modestbranding: 1,
-      rel: 0,
-      cc_load_policy: 0,
-      iv_load_policy: 3,
-      playsinline: 1,
-      mute: 1
-    },
-
-    events: {
-      onReady: function (event) {
-        playerReady = true;
-        event.target.mute();
-        if (activeBatch && document.getElementById("playerScreen")?.classList.contains("active")) {
-          loadExercise();
-        }
-      }
-    }
-
-  });
-}
-
-
-// -------- SCREEN SWITCH --------
-
-function switchScreen(id) {
-  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
-  document.getElementById(id).classList.add("active");
-  document.body.classList.toggle("workout-mode", id === "playerScreen");
-}
-
-// -------- HOME --------
-
-function goHome() {
-  batchMode = "create";
-  editingBatchId = null;
-  editingBatchName = "";
-  libraryReturnScreen = "homeScreen";
-  switchScreen("homeScreen");
-  document.querySelector(".bottom-nav").classList.remove("hidden");
-
-  renderSavedBatches();
-}
-
-function startCreateBatch() {
-  batchMode = "create";
-  editingBatchId = null;
-  editingBatchName = "";
-  libraryReturnScreen = "homeScreen";
-  activeBatch = null;
-  activeBatchIndex = null;
-  currentBatch = [];
-  currentBatchMusicKey = "energetic";
-  updateSelectedCount();
-  openVideoLibrary();
-}
-
-function openAddVariationScreen() {
-  renderDeleteVariationOptions();
-  switchScreen("addVariationScreen");
-  document.querySelector(".bottom-nav").classList.remove("hidden");
-}
-
-function clearAddVariationForm() {
-  const fields = [
-    "variationNameInput",
-    "variationYoutubeInput",
-    "variationStartInput",
-    "variationDurationInput"
-  ];
-
-  fields.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.value = id === "variationStartInput" ? "0" : "";
-  });
-}
-
-function saveCustomVariation() {
-  const name = document.getElementById("variationNameInput").value.trim();
-  const youtubeUrl = document.getElementById("variationYoutubeInput").value.trim();
-  const start = parseTimeInput(document.getElementById("variationStartInput").value || "0");
-  const duration = parseTimeInput(document.getElementById("variationDurationInput").value);
-  const videoId = parseYouTubeVideoId(youtubeUrl);
-
-  if (!name) {
-    alert("Enter a variation name.");
-    return;
-  }
-
-  if (!videoId) {
-    alert("Enter a valid YouTube URL.");
-    return;
-  }
-
-  if (!Number.isFinite(start) || start < 0) {
-    alert("Start time must be 0 or more.");
-    return;
-  }
-
-  if (!Number.isFinite(duration) || duration <= 0) {
-    alert("Loop duration must be more than 0 seconds.");
-    return;
-  }
-
-  if (videoLibrary[name] && !confirm(`Replace existing variation "${name}"?`)) {
-    return;
-  }
-
-  const videoData = {
-    id: videoId,
-    start,
-    end: start + duration
-  };
-
-  videoLibrary[name] = videoData;
-  persistCustomVariation(name, videoData);
-  renderDeleteVariationOptions();
-  clearAddVariationForm();
-  alert(`"${name}" added to Video Library.`);
-  openVideoLibrary();
-}
-
-function renderDeleteVariationOptions() {
-  const select = document.getElementById("deleteVariationSelect");
-  if (!select) return;
-
-  const saved = readCustomVariations();
-  const names = Object.keys(saved).sort();
-  select.innerHTML = "";
-
-  if (names.length === 0) {
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = "No saved variations";
-    select.appendChild(option);
-    select.disabled = true;
-    return;
-  }
-
-  select.disabled = false;
-  names.forEach(name => {
-    const option = document.createElement("option");
-    option.value = name;
-    option.textContent = name;
-    select.appendChild(option);
-  });
-}
-
-function deleteCustomVariation() {
-  const select = document.getElementById("deleteVariationSelect");
-  if (!select || !select.value) {
-    alert("No saved variation selected.");
-    return;
-  }
-
-  const name = select.value;
-  if (!confirm(`Delete saved variation "${name}"?`)) {
-    return;
-  }
-
-  removePersistedCustomVariation(name);
-  delete videoLibrary[name];
-  renderDeleteVariationOptions();
-  alert(`"${name}" deleted from Video Library.`);
-}
-
-function renderSavedBatches() {
-  const list = document.getElementById("batchList");
-  list.innerHTML = "";
-
-  if (savedBatches.length === 0) {
-    list.innerHTML = `<p class="muted">No batches created yet</p>`;
-    return;
-  }
-
-  savedBatches.forEach((batch, index) => {
-    const div = document.createElement("div");
-    div.className = "card";
-    div.innerText = batch.name;
-    div.onclick = () => openExistingBatch(index);
-    list.appendChild(div);
-  });
-}
-
-// -------- VIDEO LIBRARY --------
-
-function openVideoLibrary() {
-  configureLibraryButtons();
-  updateSelectedCount();
-  switchScreen("libraryScreen");
-  renderExercises();
-}
-
-function configureLibraryButtons() {
-  const backBtn = document.getElementById("libraryBackBtn");
-  const continueBtn = document.getElementById("libraryContinueBtn");
-  if (!backBtn || !continueBtn) return;
-
-  if (batchMode === "edit") {
-    backBtn.textContent = "Back to Batch";
-    continueBtn.textContent = "Done";
-  } else {
-    backBtn.textContent = "Cancel / Back";
-    continueBtn.textContent = "View Batch / Continue";
-  }
-}
-
-function cancelLibrary() {
-  if (batchMode === "edit") {
-    renderExistingBatch();
-    switchScreen("existingBatchScreen");
-    return;
-  }
-  currentBatch = [];
-  updateSelectedCount();
-  goHome();
-}
-
-function continueFromLibrary() {
-  if (batchMode === "edit") {
-    renderExistingBatch();
-    switchScreen("existingBatchScreen");
-    return;
-  }
-  viewBatch();
-}
-
-function openVideoLibraryFromExisting() {
-  if (!editingBatchId) {
-    alert("Open a batch first.");
-    return;
-  }
-  libraryReturnScreen = "existingBatchScreen";
-  openVideoLibrary();
-}
-
-function renderExercises() {
-  const list = document.getElementById("exerciseList");
-  list.innerHTML = "";
-
-  const exercises = Object.keys(videoLibrary).sort();
-  exercises.forEach(name => {
-    const div = document.createElement("div");
-    div.className = "exercise-item";
-
-    const label = document.createElement("span");
-    label.textContent = name;
-
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "+ Add";
-    button.onclick = () => openPopup(name);
-
-    div.appendChild(label);
-    div.appendChild(button);
-    list.appendChild(div);
-  });
-}
-
-// -------- POPUP --------
-
-function openPopup(name, index = null) {
-  editingIndex = index;
-  document.getElementById("popupName").value = name;
-  clearPopupPreview();
-
-  if (index !== null) {
-    document.getElementById("popupReps").value = currentBatch[index].reps;
-    document.getElementById("popupRepTime").value = currentBatch[index].repTime;
-  } else {
-    document.getElementById("popupReps").value = 10;
-    document.getElementById("popupRepTime").value = 2;
-  }
-
-  document.getElementById("popup").classList.remove("hidden");
-}
-
-function closePopup() {
-  clearPopupPreview();
-  document.getElementById("popup").classList.add("hidden");
-}
-
-function clearPopupPreview() {
-  const preview = document.getElementById("popupPreview");
-  const frame = document.getElementById("popupPreviewFrame");
-  if (frame) frame.src = "";
-  if (preview) preview.classList.add("hidden");
-}
-
-function previewPopupVariation() {
-  const exerciseName = document.getElementById("popupName").value;
-  const videoData = videoLibrary[exerciseName];
-  if (!videoData) {
-    alert(`No video configured for "${exerciseName}".`);
-    return;
-  }
-
-  const preview = document.getElementById("popupPreview");
-  const frame = document.getElementById("popupPreviewFrame");
-  if (!preview || !frame) return;
-
-  const params = new URLSearchParams({
-    autoplay: "1",
-    controls: "1",
-    modestbranding: "1",
-    rel: "0",
-    start: Math.floor(videoData.start).toString(),
-    end: Math.ceil(videoData.end).toString()
-  });
-
-  frame.src = `https://www.youtube.com/embed/${videoData.id}?${params.toString()}`;
-  preview.classList.remove("hidden");
-}
-
-function addToBatch() {
-  const exerciseName = document.getElementById("popupName").value;
-const videoData = videoLibrary[exerciseName];
-  if (!videoData) {
-    alert(`No video configured for "${exerciseName}".`);
-    return;
-  }
-
-const item = {
-  name: exerciseName,
-  videoId: videoData.id,
-  start: videoData.start,
-  end: videoData.end,
-  reps: Number(document.getElementById("popupReps").value),
-  repTime: Number(document.getElementById("popupRepTime").value)
-};
-
-
-
-  if (editingIndex !== null) {
-    currentBatch[editingIndex] = item;
-  } else {
-    currentBatch.push(item);
-  }
-
-  updateSelectedCount();
-
-  if (batchMode === "edit") {
-    const existingScreen = document.getElementById("existingBatchScreen");
-    if (existingScreen && existingScreen.classList.contains("active")) {
-      renderExistingBatch();
-    }
-  }
-
-  const reviewScreen = document.getElementById("reviewScreen");
-  if (reviewScreen && reviewScreen.classList.contains("active")) {
-    renderReview();
-  }
-
-  closePopup();
-  editingIndex = null;
-}
-
-function updateSelectedCount() {
-  document.getElementById("selectedCount").innerText = currentBatch.length;
-}
-
-// -------- REVIEW SCREEN --------
-
-function viewBatch() {
-  renderReview();
-  switchScreen("reviewScreen");
-}
-
-function renderReview() {
-  const list = document.getElementById("reviewList");
-  list.innerHTML = "";
-
-  syncBatchMusicUI();
-
-  currentBatch.forEach((ex, index) => {
-    const div = document.createElement("div");
-    div.className = "exercise-item";
-    div.innerHTML = `
-      <span>
-        ${ex.name} | Reps: ${ex.reps} | Sec/Rep: ${ex.repTime}
-      </span>
-      <button onclick="openPopup('${ex.name}', ${index})">Edit</button>
-    `;
-    list.appendChild(div);
-  });
-}
-
-// -------- SAVE BATCH --------
-
-async function saveBatch() {
-  if (currentBatch.length === 0) {
-    alert("Add at least one exercise before saving.");
-    return;
-  }
-
-  const batchName = prompt("Enter Batch Name:");
-  if (!batchName || !batchName.trim()) {
-    return;
-  }
-
-  if (usesBrowserStorage) {
-    createLocalBatch({
-      name: batchName.trim(),
-      musicKey: currentBatchMusicKey,
-      exercises: currentBatch
-    });
-
-    currentBatch = [];
-    updateSelectedCount();
-    await loadSavedBatches();
-    goHome();
-    return;
-  }
-
-  try {
-    const response = await fetch(apiUrl("/api/batches"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: batchName.trim(),
-        musicKey: currentBatchMusicKey,
-        exercises: currentBatch
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, "Failed to save batch"));
-    }
-
-    await response.json();
-
-    currentBatch = [];
-    updateSelectedCount();
-    await loadSavedBatches();
-    goHome();
-  } catch (error) {
-    console.error("Fetch error:", error);
-    alert(`Could not save batch. ${error.message}`);
-  }
-}
-
-async function loadSavedBatches() {
-  if (usesBrowserStorage) {
-    savedBatches = readLocalBatches();
-    if (savedBatches.length === 0) {
-      const seedBatches = await loadSeedBatches();
-      if (seedBatches.length > 0) {
-        writeLocalBatches(seedBatches);
-        savedBatches = seedBatches;
-      }
-    }
-
-    renderSavedBatches();
-    return;
-  }
-
-  try {
-    const res = await fetch(apiUrl("/api/batches"));
-    if (!res.ok) {
-      throw new Error("Failed to fetch batches");
-    }
-
-    const data = await res.json();
-    savedBatches = data;
-    renderSavedBatches();
-  } catch (err) {
-    console.error("Error loading batches:", err);
-  }
-}
-
-// -------- EXISTING BATCH SCREEN --------
-
-function openExistingBatch(index) {
-  const selected = savedBatches[index];
-  if (!selected) return;
-
-  batchMode = "edit";
-  activeBatchIndex = index;
-  editingBatchId = selected._id || null;
-  editingBatchName = selected.name || "";
-  currentBatchMusicKey = selected.musicKey || "energetic";
-
-  currentBatch = (selected.exercises || []).map(ex => ({ ...ex }));
-  updateSelectedCount();
-
-  activeBatch = {
-    ...selected,
-    name: editingBatchName,
-    musicKey: currentBatchMusicKey,
-    exercises: currentBatch
-  };
-
-  renderExistingBatch();
-  switchScreen("existingBatchScreen");
-}
-
-function renderExistingBatch() {
-  const title = document.getElementById("existingBatchTitle");
-  if (title) title.innerText = editingBatchName || (activeBatch ? activeBatch.name : "");
-
-  syncBatchMusicUI();
-
-  const list = document.getElementById("existingBatchList");
-  if (!list) return;
-  list.innerHTML = "";
-
-  if (!currentBatch || currentBatch.length === 0) {
-    list.innerHTML = `<p class="muted">No variations in this batch</p>`;
-    return;
-  }
-
-  currentBatch.forEach((ex, index) => {
-    const escapedName = String(ex.name || "").replace(/'/g, "\\'");
-    const div = document.createElement("div");
-    div.className = "exercise-item";
-    div.innerHTML = `
-      <span>
-        ${ex.name} | Reps: ${ex.reps} | Sec/Rep: ${ex.repTime}
-      </span>
-      <div class="row-actions">
-        <button onclick="moveVariation(${index}, -1)" ${index === 0 ? "disabled" : ""}>Up</button>
-        <button onclick="moveVariation(${index}, 1)" ${index === currentBatch.length - 1 ? "disabled" : ""}>Down</button>
-        <button onclick="openPopup('${escapedName}', ${index})">Edit</button>
-        <button onclick="removeVariation(${index})">Remove</button>
-      </div>
-    `;
-    list.appendChild(div);
-  });
-}
-
-function moveVariation(index, direction) {
-  if (!Array.isArray(currentBatch)) return;
-
-  const nextIndex = index + direction;
-  if (nextIndex < 0 || nextIndex >= currentBatch.length) return;
-
-  [currentBatch[index], currentBatch[nextIndex]] = [currentBatch[nextIndex], currentBatch[index]];
-
-  if (activeBatch) activeBatch.exercises = currentBatch;
-  renderExistingBatch();
-}
-
-function removeVariation(index) {
-  if (!Array.isArray(currentBatch)) return;
-  currentBatch.splice(index, 1);
-  updateSelectedCount();
-  if (batchMode === "edit") {
-    renderExistingBatch();
-  } else {
-    renderReview();
-  }
-}
-
-async function saveExistingBatch() {
-  if (!editingBatchId) {
-    alert("No batch selected.");
-    return;
-  }
-
-  if (!Array.isArray(currentBatch) || currentBatch.length === 0) {
-    alert("Add at least one variation before saving changes.");
-    return;
-  }
-
-  if (usesBrowserStorage) {
-    try {
-      updateLocalBatch(editingBatchId, {
-        name: editingBatchName,
-        musicKey: currentBatchMusicKey,
-        exercises: currentBatch
-      });
-
-      await loadSavedBatches();
-      goHome();
-    } catch (error) {
-      alert(`Could not update batch. ${error.message}`);
-    }
-    return;
-  }
-
-  try {
-    const response = await fetch(apiUrl(`/api/batches/${editingBatchId}`), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: editingBatchName,
-        musicKey: currentBatchMusicKey,
-        exercises: currentBatch
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, "Failed to update batch"));
-    }
-
-    await response.json();
-    await loadSavedBatches();
-    goHome();
-  } catch (error) {
-    console.error("Update error:", error);
-    alert(`Could not update batch. ${error.message}`);
-  }
-}
-
-async function deleteExistingBatch() {
-  if (!editingBatchId) {
-    alert("No batch selected.");
-    return;
-  }
-
-  const ok = confirm(`Delete batch "${editingBatchName}"? This cannot be undone.`);
-  if (!ok) return;
-
-  if (usesBrowserStorage) {
-    try {
-      deleteLocalBatch(editingBatchId);
-
-      activeBatch = null;
-      activeBatchIndex = null;
-      batchMode = "create";
-      editingBatchId = null;
-      editingBatchName = "";
-      currentBatch = [];
-      updateSelectedCount();
-
-      await loadSavedBatches();
-      goHome();
-    } catch (error) {
-      alert(`Could not delete batch. ${error.message}`);
-    }
-    return;
-  }
-
-  try {
-    const response = await fetch(apiUrl(`/api/batches/${editingBatchId}`), {
-      method: "DELETE"
-    });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, "Failed to delete batch"));
-    }
-
-    activeBatch = null;
-    activeBatchIndex = null;
-    batchMode = "create";
-    editingBatchId = null;
-    editingBatchName = "";
-    currentBatch = [];
-    updateSelectedCount();
-
-    await loadSavedBatches();
-    goHome();
-  } catch (error) {
-    console.error("Delete error:", error);
-    alert(`Could not delete batch. ${error.message}`);
-  }
-}
-
-
-// -------- DUPLICATE BATCH --------
-
-async function duplicateBatch() {
-  if (!Array.isArray(currentBatch) || currentBatch.length === 0) {
-    alert("Nothing to duplicate.");
-    return;
-  }
-
-  const baseName = editingBatchName || (activeBatch ? activeBatch.name : "Batch");
-  const newName = prompt("Enter new batch name:", `${baseName} Copy`);
-  if (!newName || !newName.trim()) return;
-
-  if (usesBrowserStorage) {
-    createLocalBatch({
-      name: newName.trim(),
-      musicKey: currentBatchMusicKey,
-      exercises: currentBatch
-    });
-
-    await loadSavedBatches();
-    goHome();
-    return;
-  }
-
-  try {
-    const response = await fetch(apiUrl("/api/batches"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: newName.trim(),
-        musicKey: currentBatchMusicKey,
-        exercises: currentBatch
-      })
-    });
-
-    if (!response.ok) {
-      throw new Error(await readErrorMessage(response, "Failed to save batch"));
-    }
-
-    await response.json();
-    await loadSavedBatches();
-    goHome();
-  } catch (error) {
-    console.error("Duplicate error:", error);
-    alert(`Could not duplicate batch. ${error.message}`);
-  }
-}
-
-// -------- SEARCH --------
-
-function filterExercises() {
-  const q = document.getElementById("searchInput").value.toLowerCase();
-  document.querySelectorAll(".exercise-item").forEach(item => {
-    item.style.display = item.innerText.toLowerCase().includes(q)
-      ? "flex"
-      : "none";
-  });
-}
-
-
-
-function startWorkout() {
-
-  if (!activeBatch) {
-    alert("No active batch found");
-    return;
-  }
-
-  currentExerciseIndex = 0;
-  switchScreen("playerScreen");
-  document.querySelector(".bottom-nav").classList.add("hidden");
-
-  bgMusic.volume = 0.6;
-  applyBatchMusic(activeBatch.musicKey);
-  bgMusic.play();
-
-  loadExercise();
-}
-
-function applyBatchMusic(musicKey) {
-  if (!bgMusic) return;
-  const selected = backgroundMusicOptions.find(o => o.key === musicKey) || backgroundMusicOptions[0];
-  const nextSrc = selected ? selected.src : "assets/gym-beat.mp3";
-  const desiredUrl = nextSrc ? new URL(nextSrc, window.location.href).href : "";
-  if (nextSrc && bgMusic.currentSrc !== desiredUrl) {
-    bgMusic.src = nextSrc;
-    bgMusic.load();
-  }
-}
-
-function syncBatchMusicUI() {
-  const applyToSelect = (id) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-
-    el.innerHTML = "";
-    backgroundMusicOptions.forEach(opt => {
-      const option = document.createElement("option");
-      option.value = opt.key;
-      option.textContent = opt.label;
-      el.appendChild(option);
-    });
-
-    el.value = currentBatchMusicKey || "energetic";
-    el.onchange = () => {
-      currentBatchMusicKey = el.value;
-      if (activeBatch) activeBatch.musicKey = currentBatchMusicKey;
-    };
-  };
-
-  applyToSelect("batchMusicSelect");
-  applyToSelect("existingBatchMusicSelect");
-}
-
-function setupBgMusicFallback() {
-  if (!bgMusic) return;
-  bgMusic.addEventListener("error", () => {
-    if (bgMusicLoadErrorShown) return;
-    bgMusicLoadErrorShown = true;
-
-    const fallback = "assets/gym-beat.mp3";
-    console.warn("Background music failed to load. Falling back:", bgMusic.currentSrc);
-    bgMusic.src = fallback;
-    bgMusic.load();
-
-    if (!isPaused) {
-      const p = bgMusic.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    }
-
-    alert("Background music file not found. Falling back to Energetic track.");
-  });
-}
-
-
-function loadExercise() {
-  if (!player || !playerReady) return;
-
-  clearInterval(repInterval);
-  clearInterval(loopInterval);
-  clearInterval(restInterval);
-  repInterval = null;
-  loopInterval = null;
-  restInterval = null;
-
-  const exercise = activeBatch.exercises[currentExerciseIndex];
-
-  isPaused = false;
-document.getElementById("pauseBtn").textContent = "Pause";
-
-
-  document.getElementById("playerExerciseName").innerText = exercise.name;
-  document.getElementById("variationIndex").innerText =
-    (currentExerciseIndex + 1) + "/" + activeBatch.exercises.length;
-  hideNextExerciseFlash();
-
-  if (loadedVideoId === exercise.videoId) {
-    player.seekTo(exercise.start, true);
-    player.playVideo();
-  } else {
-    player.loadVideoById({
-      videoId: exercise.videoId,
-      startSeconds: exercise.start
-    });
-    loadedVideoId = exercise.videoId;
-  }
-
-  const progressPercent =
-  ((currentExerciseIndex) / activeBatch.exercises.length) * 100;
-
-document.getElementById("batchProgressFill").style.width =
-  progressPercent + "%";
-
-  document.getElementById("repCounter").innerText = "0";
-  document.getElementById("repTarget").innerText = exercise.reps;
-  document.getElementById("exerciseProgressFill").style.width = "0%";
-
-
-  player.mute();
-
-  loopInterval = setInterval(() => {
-    const currentTime = player.getCurrentTime();
-    if (currentTime >= exercise.end - 0.08) {
-      player.seekTo(exercise.start, true);
-      player.playVideo();
-    }
-  }, 100);
-
-  currentRep = 0;
-  exerciseElapsedMs = 0;
-  exerciseLastTickMs = null;
-  exerciseCompleted = false;
-  nextExerciseFlashShown = false;
-  announceExercise(exercise);
-}
-
-
-
-function startRepCounter(exercise) {
-  isPaused = false;
-  currentRep = 0;
-
-  announceExercise(exercise);
-}
-
-function announceExercise(exercise) {
-
-  const intro = `${exercise.name}. ${exercise.reps} reps.`;
-
-  // Reset any queued speech so exercise transitions (Next/Prev) don't overlap.
-  speechSynthesis.cancel();
-
-  const shouldDuckMusic = !!(bgMusic && !bgMusic.paused);
-  const previousMusicVolume = bgMusic ? bgMusic.volume : null;
-  if (shouldDuckMusic) bgMusic.volume = Math.min(previousMusicVolume, 0.25);
-
-  const queue = (text, pitch = 1, rate = 1.3, options = {}) =>
-    speak(text, pitch, rate, { duck: false, restoreOnEnd: false, ...options });
-
-  // Announce + countdown, then start rep counting after "Go".
-  queue(intro, 1.05, 1.8);
-  queue("Get ready", 1.05, 1.8);
-  queue("3", 1.05, 2.35);
-  queue("2", 1.05, 2.35);
-  queue("1", 1.05, 2.35);
-  queue("Go", 1.05, 1.8, {
-    restoreOnEnd: false,
-    onend: () => {
-      if (bgMusic && shouldDuckMusic && previousMusicVolume != null && !isPaused) {
-        bgMusic.volume = previousMusicVolume;
-      }
-      if (isPaused) {
-        return;
-      }
-      startCounting(exercise);
-    }
-  });
-}
-
-function duckMusic() {
-  bgMusic.volume = 0.25;
-}
-
-function restoreMusic() {
-  bgMusic.volume = 0.6;
-}
-
-function moveToNextExerciseAfterVoice() {
-  const waitForVoice = () => {
-    if (speechSynthesis.speaking || speechSynthesis.pending) {
-      setTimeout(waitForVoice, 80);
-      return;
-    }
-    setTimeout(() => {
-      nextExercise();
-    }, 120);
-  };
-
-  waitForVoice();
-}
-
-
-function startCounting(exercise, isResume = false) {
-  if (isPaused) return;
-
-  const repDisplay = document.getElementById("repCounter");
-  const targetDisplay = document.getElementById("repTarget");
-  const exerciseProgressFill = document.getElementById("exerciseProgressFill");
-
-  if (!isResume) {
-    currentExercise = exercise;
-    currentRep = 0;
-    exerciseElapsedMs = 0;
-    exerciseLastTickMs = null;
-    exerciseCompleted = false;
-    nextExerciseFlashShown = false;
-    hideNextExerciseFlash();
-    repDisplay.innerText = currentRep;
-    targetDisplay.innerText = currentExercise.reps;
-    exerciseProgressFill.style.width = "0%";
-  }
-
-  const beatDuration = Math.max(0.1, Number(currentExercise.repTime || 1)) * 1000;
-  const totalDuration = beatDuration * Math.max(1, Number(currentExercise.reps || 1));
-
-  if (repInterval) return;
-
-  repInterval = setInterval(() => {
-    if (isPaused) {
-      clearInterval(repInterval);
-      repInterval = null;
-      exerciseLastTickMs = null;
-      return;
-    }
-
-    const nowMs = performance.now();
-    if (exerciseLastTickMs === null) {
-      exerciseLastTickMs = nowMs;
-      return;
-    }
-
-    const deltaMs = nowMs - exerciseLastTickMs;
-    exerciseLastTickMs = nowMs;
-    exerciseElapsedMs += deltaMs;
-
-    const clampedElapsedMs = Math.min(exerciseElapsedMs, totalDuration);
-    const percent = clampedElapsedMs / totalDuration;
-    exerciseProgressFill.style.width = (percent * 100).toFixed(2) + "%";
-
-    if (!nextExerciseFlashShown && activeBatch && activeBatch.exercises) {
-      const nextExercise = activeBatch.exercises[currentExerciseIndex + 1];
-      if (nextExercise) {
-        const remainingMs = totalDuration - clampedElapsedMs;
-        if (remainingMs <= 2500) {
-          showNextExerciseFlash(`Next: ${nextExercise.name}`);
-          nextExerciseFlashShown = true;
-        }
-      }
-    }
-
-    const targetRep = Math.min(
-      Math.floor(clampedElapsedMs / beatDuration),
-      currentExercise.reps
-    );
-
-    while (currentRep < targetRep) {
-      currentRep++;
-      repDisplay.innerText = currentRep;
-      speak(currentRep.toString(), 1.08, 1.2);
-    }
-
-    if (!exerciseCompleted && currentRep >= currentExercise.reps) {
-      exerciseCompleted = true;
-      clearInterval(repInterval);
-      repInterval = null;
-      hideNextExerciseFlash();
-      moveToNextExerciseAfterVoice();
-    }
-
-  }, 50);
-}
-
-
-
-
-function speak(text, pitch = 1, rate = 1.3, options = {}) {
-  const duck = options.duck !== false;
-  const restoreOnEnd = options.restoreOnEnd !== false;
-  const onend = typeof options.onend === "function" ? options.onend : null;
-
-  if (duck) duckMusic();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-
-  utterance.rate = rate;
-  utterance.pitch = pitch;
-  utterance.volume = 1;
-
-  const voices = speechSynthesis.getVoices();
-
-  const femaleVoice = voices.find(v =>
-    v.name.toLowerCase().includes("female") ||
-    v.name.toLowerCase().includes("zira") ||
-    v.name.toLowerCase().includes("google uk english female")
+let noticeTimer;
+function notify(message, error = false) {
+  clearTimeout(noticeTimer);
+  $("notice").textContent = message;
+  $("notice").dataset.error = error;
+  $("notice").hidden = false;
+  noticeTimer = setTimeout(
+    () => ($("notice").hidden = true),
+    error ? 10000 : 5000,
   );
-
-  utterance.voice = femaleVoice || voices[0];
-
-  utterance.onend = () => {
-    try {
-      if (onend) onend();
-    } finally {
-      if (restoreOnEnd) restoreMusic();
-    }
+}
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function button(text, action, className = "") {
+  const node = el("button", className, text);
+  node.type = "button";
+  node.addEventListener("click", () => run(action, node));
+  return node;
+}
+async function run(action, node) {
+  if (node?.disabled) return;
+  if (node) node.disabled = true;
+  try {
+    await action();
+  } catch (error) {
+    console.error(error);
+    notify(error.message || "Something went wrong. Please try again.", true);
+  } finally {
+    if (node) node.disabled = false;
+  }
+}
+function bind(id, action) {
+  $(id).addEventListener("click", () => run(action, $(id)));
+}
+function check(result) {
+  if (result.error) throw new Error(result.error.message);
+  return result.data;
+}
+function showPage(id, force = false) {
+  if (
+    !force &&
+    state.dirty &&
+    !confirm("Leave this batch and discard unsaved changes?")
+  )
+    return false;
+  for (const page of document.querySelectorAll(".page"))
+    page.hidden = page.id !== id;
+  document
+    .querySelectorAll("[data-page]")
+    .forEach((node) =>
+      node.classList.toggle("active", node.dataset.page === id),
+    );
+  if (id !== "editor") state.dirty = false;
+  window.scrollTo(0, 0);
+  return true;
+}
+function empty(container, message) {
+  container.replaceChildren(el("div", "empty", message));
+}
+function musicName(key) {
+  return musicOptions.find((option) => option[0] === key)?.[1] || "Energetic";
+}
+function library() {
+  return [
+    ...state.variations.map((v) => ({
+      name: v.name,
+      videoId: v.video_id,
+      start: Number(v.start_seconds),
+      end: Number(v.end_seconds),
+      id: v.id,
+    })),
+    ...builtins,
+  ];
+}
+async function loadAll() {
+  $("connection").textContent = "● Syncing…";
+  try {
+    const [batches, variations, sessions] = await Promise.all([
+      state.client
+        .from("fb_batches")
+        .select("*")
+        .is("owner_id", null)
+        .order("updated_at", { ascending: false }),
+      state.client
+        .from("fb_variations")
+        .select("*")
+        .is("owner_id", null)
+        .order("name"),
+      state.client
+        .from("fb_sessions")
+        .select("*")
+        .is("owner_id", null)
+        .order("created_at", { ascending: false })
+        .limit(100),
+    ]);
+    state.batches = check(batches);
+    state.variations = check(variations);
+    state.sessions = check(sessions);
+    renderBatches();
+    renderLibrary();
+    renderHistory();
+    $("connection").textContent = "● Connected to Supabase";
+  } catch (error) {
+    $("connection").textContent = "● Sync failed — click Refresh";
+    throw error;
+  }
+}
+function renderBatches() {
+  $("stats").replaceChildren();
+  for (const [label, value] of [
+    ["SAVED BATCHES", state.batches.length],
+    ["LIBRARY EXERCISES", library().length],
+    ["RECENT SESSIONS", state.sessions.length],
+  ]) {
+    const card = el("div", "stat");
+    card.append(
+      el("span", "", label),
+      el("strong", "", String(value).padStart(2, "0")),
+    );
+    $("stats").append(card);
+  }
+  const list = $("batchList");
+  list.replaceChildren();
+  if (!state.batches.length)
+    return empty(
+      list,
+      "Your next class starts with a plan. Create a batch or load the starter batches.",
+    );
+  state.batches.forEach((batch, index) => {
+    const card = el("article", "batch-card");
+    const art = el("div", "batch-art");
+    art.append(
+      el("span", "", `FUNCTIONAL / ${String(index + 1).padStart(2, "0")}`),
+      el("b", "", "↗"),
+    );
+    const body = el("div", "batch-card-body");
+    body.append(
+      el("h3", "", batch.name),
+      el("p", "", batch.description || "Ready for your next session."),
+    );
+    const meta = el("div", "card-meta");
+    meta.append(
+      el("span", "", `${batch.exercises.length} exercises`),
+      el("span", "", clock(duration(batch))),
+      el("span", "", musicName(batch.music_key)),
+    );
+    const actions = el("div", "actions");
+    actions.append(
+      button("Edit batch", () => editBatch(batch)),
+      button("▶ Start class", () => startWorkout(batch), "primary"),
+    );
+    body.append(meta, actions);
+    card.append(art, body);
+    list.append(card);
+  });
+}
+function renderLibrary() {
+  const list = $("libraryList");
+  list.replaceChildren();
+  const query = $("search").value.toLowerCase();
+  library()
+    .filter((ex) => ex.name.toLowerCase().includes(query))
+    .forEach((ex) => {
+      const card = el("article", "exercise-card");
+      card.append(
+        el("p", "eyebrow", ex.id ? "YOUR VARIATION" : "STUDIO LIBRARY"),
+        el("h3", "", ex.name),
+        el("p", "", `${clock(ex.start)} – ${clock(ex.end)} · looping clip`),
+      );
+      const actions = el("div", "actions");
+      actions.append(
+        button("Preview", () => openExercise(ex, { preview: true })),
+      );
+      if (ex.id) {
+        actions.append(
+          button("Edit", () => openExercise(ex, { variation: true })),
+          button(
+            "Delete",
+            async () => {
+              if (
+                !confirm(
+                  `Delete variation “${ex.name}”? Saved batches keep their exercise clips.`,
+                )
+              )
+                return;
+              check(
+                await state.client
+                  .from("fb_variations")
+                  .delete()
+                  .eq("id", ex.id),
+              );
+              await loadAll();
+              notify("Variation deleted.");
+            },
+            "danger",
+          ),
+        );
+      }
+      card.append(actions);
+      list.append(card);
+    });
+  if (!list.children.length)
+    empty(list, "No matching exercises. Add a variation to grow your library.");
+}
+function renderHistory() {
+  const list = $("historyList");
+  list.replaceChildren();
+  for (const session of state.sessions) {
+    const row = el("article", "history-row");
+    const info = el("div");
+    info.append(
+      el("h3", "", session.batch_name),
+      el("p", "muted", new Date(session.created_at).toLocaleString()),
+    );
+    row.append(
+      info,
+      el(
+        "span",
+        "muted",
+        `${session.completed_exercises}/${session.total_exercises} exercises · ${clock(session.duration_seconds)}`,
+      ),
+    );
+    list.append(row);
+  }
+  if (!list.children.length)
+    empty(
+      list,
+      "Completed sessions will appear here after your first workout.",
+    );
+}
+function editBatch(batch = null) {
+  if (!showPage("editor")) return;
+  state.draft = batch
+    ? structuredClone(batch)
+    : {
+        name: "",
+        description: "",
+        music_key: "energetic",
+        rest_seconds: 10,
+        exercises: [],
+      };
+  $("editorTitle").textContent = batch
+    ? "Make it your own."
+    : "Create a batch.";
+  $("batchName").value = state.draft.name;
+  $("batchDescription").value = state.draft.description;
+  $("batchMusic").value = state.draft.music_key;
+  $("batchRest").value = state.draft.rest_seconds;
+  $("deleteBatch").hidden = !batch;
+  $("duplicateBatch").hidden = !batch;
+  state.dirty = false;
+  renderSequence();
+}
+function syncDraft() {
+  if (!state.draft) return;
+  Object.assign(state.draft, {
+    name: $("batchName").value.trim(),
+    description: $("batchDescription").value.trim(),
+    music_key: $("batchMusic").value,
+    rest_seconds: Number($("batchRest").value),
+  });
+}
+function draftPayload() {
+  syncDraft();
+  const d = state.draft;
+  if (!d.name || d.name.length > 100)
+    throw new Error("Give your batch a name (up to 100 characters).");
+  if (!d.exercises.length || d.exercises.length > 200)
+    throw new Error("A batch needs between 1 and 200 exercises.");
+  if (
+    !Number.isInteger(d.rest_seconds) ||
+    d.rest_seconds < 0 ||
+    d.rest_seconds > 300
+  )
+    throw new Error("Rest must be a whole number between 0 and 300 seconds.");
+  for (const ex of d.exercises) {
+    const error = validateExercise(ex);
+    if (error) throw new Error(`${ex.name}: ${error}`);
+  }
+  return {
+    name: d.name,
+    description: d.description,
+    music_key: d.music_key,
+    rest_seconds: d.rest_seconds,
+    exercises: d.exercises,
   };
+}
+function renderSequence() {
+  syncDraft();
+  const list = $("sequence");
+  list.replaceChildren();
+  const d = state.draft;
+  $("editorSummary").textContent =
+    `${d.exercises.length} exercises · ${clock(duration(d))} + countdowns`;
+  d.exercises.forEach((ex, index) => {
+    const row = el("article", "sequence-row");
+    const details = el("div", "details");
+    details.append(
+      el("h3", "", ex.name),
+      el(
+        "p",
+        "",
+        `${ex.reps} reps × ${ex.repTime}s · ${clock(ex.reps * ex.repTime)}`,
+      ),
+    );
+    const actions = el("div", "actions");
+    const move = (direction) => {
+      const target = index + direction;
+      if (target < 0 || target >= d.exercises.length) return;
+      [d.exercises[index], d.exercises[target]] = [
+        d.exercises[target],
+        d.exercises[index],
+      ];
+      state.dirty = true;
+      renderSequence();
+    };
+    const up = button("↑", () => move(-1));
+    up.setAttribute("aria-label", `Move ${ex.name} up`);
+    up.disabled = index === 0;
+    const down = button("↓", () => move(1));
+    down.setAttribute("aria-label", `Move ${ex.name} down`);
+    down.disabled = index === d.exercises.length - 1;
+    actions.append(
+      up,
+      down,
+      button("Edit", () => openExercise(ex, { index })),
+      button("✕", () => {
+        d.exercises.splice(index, 1);
+        state.dirty = true;
+        renderSequence();
+      }),
+    );
+    row.append(
+      el("span", "order", String(index + 1).padStart(2, "0")),
+      details,
+      actions,
+    );
+    list.append(row);
+  });
+  if (!d.exercises.length)
+    empty(list, "Add exercises from the library to build your class sequence.");
+}
+function picker() {
+  const list = $("pickerList");
+  list.replaceChildren();
+  library()
+    .filter((ex) =>
+      ex.name.toLowerCase().includes($("pickerSearch").value.toLowerCase()),
+    )
+    .forEach((ex) =>
+      list.append(
+        button(`${ex.name}  +`, () => {
+          $("libraryDialog").close();
+          openExercise(ex);
+        }),
+      ),
+    );
+  if (!list.children.length) empty(list, "No matching exercises.");
+}
+function openExercise(
+  ex = {},
+  { index = null, variation = false, preview = false } = {},
+) {
+  state.exerciseIndex = index;
+  state.variationMode = variation;
+  state.variationId = ex.id || null;
+  $("exerciseTitle").textContent = variation
+    ? ex.id
+      ? "Edit variation"
+      : "Add a variation"
+    : preview
+      ? "Preview exercise"
+      : "Configure exercise";
+  $("exerciseName").value = ex.name || "";
+  $("exerciseVideo").value = ex.videoId || "";
+  $("exerciseStart").value = ex.start ?? 0;
+  $("exerciseEnd").value = ex.end ?? 10;
+  $("exerciseReps").value = ex.reps ?? 10;
+  $("exercisePace").value = ex.repTime ?? 2;
+  $("exerciseError").textContent = "";
+  $("clipPreview").replaceChildren();
+  document
+    .querySelectorAll(".batch-only")
+    .forEach((node) => (node.hidden = variation || preview));
+  $("exerciseSubmit").hidden = preview;
+  $("exerciseSubmit").textContent = variation
+    ? "Save variation"
+    : index === null
+      ? "Add to batch"
+      : "Update exercise";
+  $("exerciseDialog").showModal();
+  if (preview) previewClip();
+}
+function formExercise() {
+  return {
+    name: $("exerciseName").value.trim(),
+    videoId: youtubeId($("exerciseVideo").value),
+    start: Number($("exerciseStart").value),
+    end: Number($("exerciseEnd").value),
+    reps: Number($("exerciseReps").value),
+    repTime: Number($("exercisePace").value),
+  };
+}
+function previewClip() {
+  const ex = formExercise();
+  const error = validateExercise(ex);
+  if (error) {
+    $("exerciseError").textContent = error;
+    return;
+  }
+  $("exerciseError").textContent = "";
+  const frame = el("iframe");
+  frame.title = `${ex.name} preview`;
+  frame.allow = "autoplay; encrypted-media; picture-in-picture";
+  frame.allowFullscreen = true;
+  frame.src = `https://www.youtube-nocookie.com/embed/${ex.videoId}?start=${Math.floor(ex.start)}&end=${Math.ceil(ex.end)}&rel=0`;
+  $("clipPreview").replaceChildren(frame);
+}
+async function saveExercise(event) {
+  event.preventDefault();
+  if ($("exerciseSubmit").disabled) return;
+  $("exerciseError").textContent = "";
+  const ex = formExercise();
+  const error = validateExercise(ex);
+  if (error) {
+    $("exerciseError").textContent = error;
+    return;
+  }
+  $("exerciseSubmit").disabled = true;
+  try {
+    if (state.variationMode) {
+      const payload = {
+        name: ex.name,
+        video_id: ex.videoId,
+        start_seconds: ex.start,
+        end_seconds: ex.end,
+      };
+      check(
+        await (state.variationId
+          ? state.client
+              .from("fb_variations")
+              .update(payload)
+              .eq("id", state.variationId)
+              .select()
+              .single()
+          : state.client
+              .from("fb_variations")
+              .insert(payload)
+              .select()
+              .single()),
+      );
+      await loadAll();
+      notify("Variation saved to your library.");
+    } else {
+      if (state.exerciseIndex === null) {
+        if (state.draft.exercises.length >= 200)
+          throw new Error("A batch can have up to 200 exercises.");
+        state.draft.exercises.push(ex);
+      } else state.draft.exercises[state.exerciseIndex] = ex;
+      state.dirty = true;
+      renderSequence();
+    }
+    $("exerciseDialog").close();
+  } catch (error) {
+    $("exerciseError").textContent = error.message;
+  } finally {
+    $("exerciseSubmit").disabled = false;
+  }
+}
+async function saveBatch() {
+  const payload = draftPayload();
+  check(
+    await (state.draft.id
+      ? state.client
+          .from("fb_batches")
+          .update(payload)
+          .eq("id", state.draft.id)
+          .eq("updated_at", state.draft.updated_at)
+          .select()
+          .single()
+      : state.client.from("fb_batches").insert(payload).select().single()),
+  );
+  state.dirty = false;
+  await loadAll();
+  showPage("batches", true);
+  notify("Batch saved. Ready when you are.");
+}
+async function importTemplates() {
+  if (
+    !confirm(
+      "Add starter batches to your workspace? Existing batches will stay as they are.",
+    )
+  )
+    return;
+  const response = await fetch("/seed-batches.json");
+  if (!response.ok) throw new Error("Could not load starter batches.");
+  await importBatches(await response.json());
+}
+async function importBatches(items) {
+  const existing = new Set(state.batches.map((batch) => batch.name));
+  const payloads = items
+    .filter((batch) => !existing.has(batch.name))
+    .map((batch) => ({
+      name: batch.name,
+      description: batch.description || "",
+      music_key: batch.music_key || batch.musicKey || "energetic",
+      rest_seconds: batch.rest_seconds ?? 10,
+      exercises: batch.exercises,
+    }));
+  for (const batch of payloads)
+    for (const ex of batch.exercises) {
+      const error = validateExercise(ex);
+      if (error) throw new Error(`Import failed: ${error}`);
+    }
+  if (payloads.length)
+    check(await state.client.from("fb_batches").insert(payloads));
+  await loadAll();
+  notify(`${payloads.length} batches imported.`);
+}
+async function importLocal() {
+  const batches = JSON.parse(
+    localStorage.getItem("functionalBatchLocalBatches") || "[]",
+  );
+  const variations = JSON.parse(
+    localStorage.getItem("functionalBatchCustomVariations") || "{}",
+  );
+  if (!Array.isArray(batches) || !variations || typeof variations !== "object")
+    throw new Error("Old browser data is not in a supported format.");
+  if (!batches.length && !Object.keys(variations).length)
+    return notify("No old data found in this browser on this address.");
+  if (
+    !confirm(
+      `Import ${batches.length} batches and ${Object.keys(variations).length} variations into this account?`,
+    )
+  )
+    return;
+  if (batches.length) await importBatches(batches);
+  const names = new Set(state.variations.map((ex) => ex.name.toLowerCase()));
+  const payload = Object.entries(variations)
+    .filter(([name]) => !names.has(name.toLowerCase()))
+    .map(([name, ex]) => ({
+      name,
+      video_id: ex.id,
+      start_seconds: ex.start,
+      end_seconds: ex.end,
+    }));
+  if (payload.length)
+    check(await state.client.from("fb_variations").insert(payload));
+  await loadAll();
+  notify("Browser data imported.");
+}
 
+// Playback: the timer never waits on speech callbacks or video readiness.
+let videoPromise,
+  previousSnapshot,
+  startedAt,
+  activeMilliseconds = 0,
+  lastFrame,
+  pendingSession;
+const music = $("music");
+function voice(text, priority = false) {
+  if (!$("voiceEnabled").checked || !("speechSynthesis" in window)) return;
+  if (priority) speechSynthesis.cancel();
+  else if (speechSynthesis.speaking || speechSynthesis.pending) return;
+  const utterance = new SpeechSynthesisUtterance(String(text));
+  utterance.rate = 1.3;
+  utterance.volume = 1;
+  music.volume = Math.min(Number($("musicVolume").value), 0.18);
+  utterance.onend = utterance.onerror = () => {
+    music.volume = Number($("musicVolume").value);
+  };
   speechSynthesis.speak(utterance);
 }
-
-
-function togglePause() {
-  const btn = document.getElementById("pauseBtn");
-
-  if (!isPaused) {
-    isPaused = true;
-    btn.textContent = "Play";
-    clearInterval(repInterval);
-    repInterval = null;
-    exerciseLastTickMs = null;
-    speechSynthesis.cancel();
-
-    if (bgMusic) bgMusic.pause();
-    if (player && typeof player.pauseVideo === "function") player.pauseVideo();
-  } else {
-    isPaused = false;
-    btn.textContent = "Pause";
-
-    if (bgMusic) {
-      const p = bgMusic.play();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+async function playMusic() {
+  try {
+    await music.play();
+    $("musicStatus").textContent = "";
+  } catch {
+    $("musicStatus").textContent =
+      "Music is paused. Use Resume to enable audio.";
+  }
+}
+function loadVideoApi() {
+  if (videoPromise) return videoPromise;
+  videoPromise = new Promise((resolve, reject) => {
+    if (window.YT?.Player) return resolve();
+    window.onYouTubeIframeAPIReady = resolve;
+    const script = el("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => reject(new Error("Video service unavailable."));
+    document.head.append(script);
+    setTimeout(
+      () => reject(new Error("Video service took too long to load.")),
+      12000,
+    );
+  });
+  return videoPromise;
+}
+async function setupVideo() {
+  try {
+    await loadVideoApi();
+    if (!state.engine) return;
+    if (state.player) {
+      if (state.videoReady) loadCurrentVideo();
+      return;
     }
-
-    if (player && typeof player.playVideo === "function") player.playVideo();
-    startCounting(currentExercise, true);
+    state.player = new window.YT.Player("youtubePlayer", {
+      host: "https://www.youtube-nocookie.com",
+      playerVars: {
+        controls: 1,
+        playsinline: 1,
+        rel: 0,
+        mute: 1,
+        origin: location.origin,
+      },
+      events: {
+        onReady: () => {
+          state.videoReady = true;
+          if (state.engine) loadCurrentVideo();
+        },
+        onError: () => {
+          $("videoStatus").textContent =
+            "This video cannot play here. Counting continues; edit the clip or skip the exercise.";
+        },
+      },
+    });
+  } catch (error) {
+    $("videoStatus").textContent =
+      `${error.message} Counting continues without video.`;
   }
 }
-
-function nextExercise() {
-  if (currentExerciseIndex < activeBatch.exercises.length - 1) {
-    currentExerciseIndex++;
-    loadExercise();
+function loadCurrentVideo() {
+  if (!state.videoReady || !state.engine) return;
+  const ex = state.engine.exercise;
+  state.player.mute();
+  state.player.loadVideoById({ videoId: ex.videoId, startSeconds: ex.start });
+  if (state.engine.paused || state.engine.phase !== "work")
+    state.player.pauseVideo();
+  $("videoStatus").textContent =
+    "Video demonstration · muted so you can hear every count";
+}
+async function acquireWakeLock() {
+  try {
+    if ("wakeLock" in navigator && !state.wakeLock) {
+      const lock = await navigator.wakeLock.request("screen");
+      state.wakeLock = lock;
+      lock.addEventListener("release", () => {
+        if (state.wakeLock === lock) state.wakeLock = null;
+      });
+    }
+  } catch {
+    /* browser may refuse */
+  }
+}
+function startWorkout(batch, preview = false) {
+  if (!batch.exercises?.length) throw new Error("Add an exercise first.");
+  stopPlayback();
+  state.engine = new WorkoutClock(batch);
+  state.preview = preview;
+  state.sessionRecord = null;
+  pendingSession = null;
+  previousSnapshot = null;
+  lastFrame = null;
+  activeMilliseconds = 0;
+  startedAt = Date.now();
+  $("workspace").hidden = true;
+  $("player").hidden = false;
+  $("playerBatch").textContent = batch.name;
+  $("pauseWorkout").textContent = "Pause";
+  music.src = `/assets/${musicOptions.find((option) => option[0] === batch.music_key)?.[2] || "gym-beat.mp3"}`;
+  music.volume = Number($("musicVolume").value);
+  playMusic();
+  setupVideo();
+  acquireWakeLock();
+  renderWorkout(performance.now());
+  state.timer = setInterval(() => renderWorkout(performance.now()), 50);
+}
+function renderWorkout(now) {
+  const engine = state.engine;
+  if (!engine) return;
+  if (lastFrame !== null && !engine.paused)
+    activeMilliseconds += Math.max(0, now - lastFrame);
+  lastFrame = now;
+  const snap = engine.tick(now);
+  const ex = engine.exercise;
+  if (snap.phase === "done") {
+    completeWorkout();
+    return;
+  }
+  const changed = !previousSnapshot || snap.index !== previousSnapshot.index;
+  if (changed) {
+    $("playerName").textContent = ex.name;
+    loadCurrentVideo();
+  }
+  if (!snap.paused && (changed || snap.phase !== previousSnapshot?.phase)) {
+    if (snap.phase === "work") {
+      voice("Go", true);
+      state.player?.playVideo?.();
+    } else {
+      state.player?.pauseVideo?.();
+      voice(snap.phase === "rest" ? `Rest. Next, ${ex.name}` : ex.name, true);
+    }
+  }
+  $("playerPosition").textContent =
+    `${snap.index + 1} / ${engine.batch.exercises.length}`;
+  $("phaseLabel").textContent = snap.paused
+    ? "PAUSED"
+    : snap.phase === "work"
+      ? "EVERY REP COUNTS"
+      : snap.phase === "rest"
+        ? "REST & RESET"
+        : "GET READY";
+  $("repNumber").textContent =
+    snap.phase === "work" ? snap.rep : Math.ceil(snap.remaining);
+  $("repDescription").textContent =
+    snap.phase === "work"
+      ? `of ${ex.reps} reps · ${ex.repTime}s per rep`
+      : snap.phase === "rest"
+        ? `Up next: ${ex.name}`
+        : "Find your starting position";
+  $("remaining").textContent = clock(snap.remaining);
+  $("sessionProgress").textContent =
+    `${snap.index + 1} / ${engine.batch.exercises.length}`;
+  $("exerciseProgress").value = Math.min(1, snap.progress);
+  $("upNext").textContent = engine.batch.exercises[snap.index + 1]
+    ? `UP NEXT / ${engine.batch.exercises[snap.index + 1].name}`
+    : "FINAL EXERCISE / Finish strong.";
+  if (
+    !snap.paused &&
+    snap.phase === "work" &&
+    snap.rep > 0 &&
+    snap.rep !== previousSnapshot?.rep
+  )
+    voice(snap.rep);
+  if (
+    state.videoReady &&
+    !snap.paused &&
+    snap.phase === "work" &&
+    state.player.getCurrentTime?.() >= ex.end - 0.08
+  ) {
+    state.player.seekTo(ex.start, true);
+    state.player.playVideo();
+  }
+  previousSnapshot = snap;
+}
+function setPaused(paused) {
+  if (!state.engine) return;
+  state.engine.pause(paused);
+  lastFrame = null;
+  $("pauseWorkout").textContent = paused ? "Resume" : "Pause";
+  if (paused) {
+    music.pause();
+    window.speechSynthesis?.cancel();
+    state.player?.pauseVideo?.();
   } else {
-    alert("Workout Completed");
-    quitWorkout();
+    playMusic();
+    if (state.engine.phase === "work") state.player?.playVideo?.();
+    acquireWakeLock();
+  }
+  renderWorkout(performance.now());
+}
+function stopPlayback() {
+  clearInterval(state.timer);
+  state.timer = null;
+  music.pause();
+  window.speechSynthesis?.cancel();
+  state.player?.pauseVideo?.();
+  state.engine = null;
+  if (state.wakeLock) {
+    state.wakeLock.release().catch(() => {});
+    state.wakeLock = null;
   }
 }
-
-function prevExercise() {
-  if (currentExerciseIndex > 0) {
-    currentExerciseIndex--;
-    loadExercise();
+function leaveWorkout() {
+  stopPlayback();
+  $("player").hidden = true;
+  $("workspace").hidden = false;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  showPage(state.preview ? "editor" : "batches", true);
+}
+async function saveSession() {
+  if (!pendingSession) return;
+  $("retrySession").hidden = true;
+  try {
+    check(
+      await state.client
+        .from("fb_sessions")
+        .upsert(pendingSession, { onConflict: "id", ignoreDuplicates: true }),
+    );
+    pendingSession = null;
+    $("completionSave").textContent = "Saved to your session history.";
+    await loadAll();
+  } catch {
+    $("completionSave").textContent =
+      "Could not save session history. Your workout is complete; retry when connected.";
+    $("retrySession").hidden = false;
   }
 }
-
-function quitWorkout() {
-  clearInterval(repInterval);
-  clearInterval(loopInterval);
-  clearInterval(restInterval);
-  repInterval = null;
-  loopInterval = null;
-  restInterval = null;
-  loadedVideoId = null;
-  speechSynthesis.cancel();
-  hideNextExerciseFlash();
-
-  bgMusic.pause();
-  bgMusic.currentTime = 0;
-
-  document.querySelector(".bottom-nav").classList.remove("hidden");
-  switchScreen("existingBatchScreen");
+function completeWorkout() {
+  const engine = state.engine;
+  const seconds = Math.round(activeMilliseconds / 1000);
+  pendingSession = state.preview
+    ? null
+    : {
+        id: crypto.randomUUID(),
+        owner_id: null,
+        batch_name: engine.batch.name,
+        completed_exercises: engine.completed,
+        total_exercises: engine.batch.exercises.length,
+        duration_seconds: Math.min(172800, seconds),
+      };
+  $("completionText").textContent =
+    `${engine.batch.name} · ${engine.completed} exercises · ${clock(seconds)}`;
+  $("completionSave").textContent = state.preview
+    ? "Preview complete. Save your batch when you are ready."
+    : "Saving your session…";
+  stopPlayback();
+  voice("Session complete. Great work.", true);
+  $("retrySession").hidden = true;
+  $("completion").showModal();
+  saveSession();
 }
 
-window.onload = () => {
-  loadCustomVariations();
-  setupBgMusicFallback();
-  loadSavedBatches();
-};
+async function connectWorkspace() {
+  $("startupRetry").hidden = true;
+  $("startupMessage").textContent =
+    "Connecting to the shared testing workspace...";
+  try {
+    const response = await fetch("/api/config", {
+      signal: AbortSignal.timeout(15000),
+    });
+    const config = await response.json();
+    if (!response.ok || !config.configured)
+      throw new Error(
+        "The workspace is not configured. Please contact the app owner.",
+      );
+    state.client = createClient(config.url, config.publishableKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: "functional-batch-public-testing",
+      },
+    });
+    await loadAll();
+    $("startup").hidden = true;
+    $("workspace").hidden = false;
+  } catch (error) {
+    $("startupMessage").textContent =
+      `Could not open the workspace. ${error.message}`;
+    $("startupRetry").hidden = false;
+  }
+}
+async function init() {
+  document
+    .querySelectorAll("[data-close]")
+    .forEach((node) =>
+      node.addEventListener("click", () => $(node.dataset.close).close()),
+    );
+  $("exerciseDialog").addEventListener("close", () =>
+    $("clipPreview").replaceChildren(),
+  );
+  document
+    .querySelectorAll("[data-page]")
+    .forEach((node) =>
+      node.addEventListener("click", () => showPage(node.dataset.page)),
+    );
+  for (const [key, label] of musicOptions) {
+    const option = el("option", "", label);
+    option.value = key;
+    $("batchMusic").append(option);
+  }
+  bind("newBatch", () => editBatch());
+  bind("backFromEditor", () => showPage("batches"));
+  bind("saveBatch", saveBatch);
+  for (const id of ["batchName", "batchDescription", "batchMusic", "batchRest"])
+    $(id).addEventListener("input", () => {
+      state.dirty = true;
+      renderSequence();
+    });
+  bind("addExercise", () => {
+    picker();
+    $("libraryDialog").showModal();
+  });
+  $("pickerSearch").addEventListener("input", picker);
+  $("search").addEventListener("input", renderLibrary);
+  bind("newVariation", () => openExercise({}, { variation: true }));
+  $("exerciseForm").addEventListener("submit", saveExercise);
+  bind("previewClip", previewClip);
+  bind("refresh", loadAll);
+  bind("importTemplates", importTemplates);
+  bind("importLocal", importLocal);
+  bind("duplicateBatch", async () => {
+    const payload = draftPayload();
+    payload.name = `${payload.name.slice(0, 94)} Copy`;
+    check(await state.client.from("fb_batches").insert(payload));
+    await loadAll();
+    notify("Batch duplicated.");
+  });
+  bind("deleteBatch", async () => {
+    if (!confirm(`Delete “${state.draft.name}”?`)) return;
+    check(
+      await state.client.from("fb_batches").delete().eq("id", state.draft.id),
+    );
+    state.dirty = false;
+    await loadAll();
+    showPage("batches", true);
+    notify("Batch deleted.");
+  });
+  bind("previewBatch", () => startWorkout(draftPayload(), true));
+  bind("pauseWorkout", () => setPaused(!state.engine?.paused));
+  for (const [id, direction] of [
+    ["previousExercise", -1],
+    ["nextExercise", 1],
+  ])
+    bind(id, () => {
+      if (!state.engine) return;
+      state.engine.skip(direction);
+      previousSnapshot = null;
+      window.speechSynthesis?.cancel();
+    });
+  bind("quitWorkout", () => {
+    if (
+      confirm("End this session? Incomplete sessions are not added to history.")
+    )
+      leaveWorkout();
+  });
+  bind("finishSession", () => {
+    $("completion").close();
+    leaveWorkout();
+  });
+  bind("retrySession", saveSession);
+  $("completion").addEventListener("cancel", (event) => {
+    event.preventDefault();
+    $("completion").close();
+    leaveWorkout();
+  });
+  bind("fullscreen", async () => {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if ($("player").requestFullscreen)
+      await $("player").requestFullscreen();
+  });
+  $("musicVolume").addEventListener(
+    "input",
+    () => (music.volume = Number($("musicVolume").value)),
+  );
+  $("voiceEnabled").addEventListener("change", () => {
+    if (!$("voiceEnabled").checked) window.speechSynthesis?.cancel();
+    music.volume = Number($("musicVolume").value);
+  });
+  music.addEventListener(
+    "error",
+    () =>
+      ($("musicStatus").textContent =
+        "Music could not load. Counting continues without music."),
+  );
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && state.engine && !state.engine.paused) {
+      setPaused(true);
+      notify("Session paused while the app was in the background.");
+    }
+  });
+  window.addEventListener("offline", () => {
+    $("connection").textContent = "● Offline";
+    notify(
+      "You are offline. Playback can continue; saving needs a connection.",
+      true,
+    );
+  });
+  window.addEventListener("online", () => {
+    if (state.client) run(loadAll);
+  });
+  window.addEventListener("beforeunload", (event) => {
+    if (state.dirty || state.engine) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+  bind("startupRetry", connectWorkspace);
+  await connectWorkspace();
+}
+init().catch((error) => {
+  $("startupMessage").textContent = error.message;
+  notify(error.message, true);
+});

@@ -1,42 +1,19 @@
-# Local Desktop Setup
+# Local setup
 
-## One-click start
+Use Node.js 24 and a Supabase project. MongoDB is no longer required.
 
-Double-click:
-
-```text
-Start Functional Batch Interface.bat
+```powershell
+npm.cmd run setup
+Copy-Item functional-batch-web/.env.example functional-batch-web/.env
 ```
 
-The launcher checks Node.js, checks MongoDB on `127.0.0.1:27017`, opens the app in your browser, and starts the backend on port `5000`.
+Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `functional-batch-web/.env`. Only use a publishable (or legacy anon) key. Apply the SQL files in `supabase/migrations` in filename order if this is a new project. Both migrations are already applied on the connected production project.
 
-Keep the command window open while using the app. Close it to stop the backend.
-
-## Manual CMD start
-
-From Command Prompt:
-
-```bat
-cd /d "C:\Users\Raj\Functional Batch Interface\functional-batch-web\backend"
+```powershell
+npm.cmd run build
 npm.cmd start
 ```
 
-Then open:
+Open http://127.0.0.1:5000. The shared testing workspace opens directly without a login. Keep the terminal open while using the app. The Windows launcher installs dependencies, builds, and starts the app as well.
 
-```text
-http://127.0.0.1:5000
-```
-
-## MongoDB
-
-The app is configured to use:
-
-```text
-mongodb://127.0.0.1:27017/functionalBatchDB
-```
-
-If MongoDB is installed as a Windows service but is stopped, start it from an Administrator Command Prompt:
-
-```bat
-net start MongoDB
-```
+For source changes, rebuild and reload. `npm --prefix functional-batch-web run dev` also watches the server. Tests run with `npm.cmd test`; browser tests with `npm.cmd --prefix functional-batch-web run test:e2e` after installing Chromium as documented in DEPLOY.md.
