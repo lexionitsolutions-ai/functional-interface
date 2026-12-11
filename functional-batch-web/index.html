@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <script>if (new URLSearchParams(location.search).get("view") === "member") document.documentElement.classList.add("member-view");</script>
   <link rel="icon" href="data:," />
   <title>Zenith Fitness – Functional Interface</title>
   <link rel="stylesheet" href="style.css" />
@@ -48,6 +49,7 @@
     <div id="batchList" class="batch-list">
       <p class="muted">No batches created yet</p>
     </div>
+    <button id="memberRefresh" class="member-only" onclick="loadSavedBatches()">Refresh batches</button>
   </div>
 
   <!-- SCREEN 2 : VIDEO LIBRARY -->
@@ -135,6 +137,10 @@
   <select id="existingBatchMusicSelect"></select>
 
   <div id="existingBatchList"></div>
+  <div class="member-only member-batch-actions">
+    <button onclick="goHome()">Back to batches</button>
+    <button class="primary" onclick="startWorkout(0)">Play batch with sound</button>
+  </div>
 
   <div class="bottom-actions multi">
     <button onclick="openVideoLibraryFromExisting()">Add Variation</button>

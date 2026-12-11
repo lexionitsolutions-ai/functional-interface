@@ -362,3 +362,51 @@ test("autoplay blocking and backgrounding pause safely until the coach resumes",
   await page.clock.runFor(5000);
   await expect(page.locator("#repCounter")).toHaveText("1");
 });
+
+test("Zenith member view exposes batches and playback without programming controls", async ({ page }) => {
+  let writes = 0;
+  page.on("request", request => { if (request.url().includes("/api/batches") && request.method() !== "GET") writes++; });
+  await page.goto("/?view=member"); await page.clock.runFor(350);
+  await expect(page.getByRole("heading", { name: "Functional batches", exact: true })).toBeVisible();
+  await expect(page.locator(".top-actions")).toBeHidden();
+  await expect(page.locator(".bottom-nav")).toBeHidden();
+  await page.getByRole("button", { name: "Test class", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#existingBatchList .exercise-item")).toHaveCount(3);
+  await expect(page.locator("#existingBatchScreen > .bottom-actions")).toBeHidden();
+  await expect(page.locator("#existingBatchMusicSelect")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove", exact: true })).toHaveCount(0);
+  await page.evaluate(async () => {
+    startCreateBatch(); openAddVariationScreen(); openVideoLibrary(); openPopup('Shoulder Tap');
+    moveVariation(0, 1); removeVariation(0); saveCustomVariation(); deleteCustomVariation(); addToBatch();
+    await saveBatch(); await saveExistingBatch(); await deleteExistingBatch(); await duplicateBatch();
+  });
+  expect(writes).toBe(0);
+  await expect(page.locator("#existingBatchScreen.active")).toBeVisible();
+  await page.getByRole("button", { name: "Play Hip Rotation at position 2", exact: true }).click();
+  await page.clock.runFor(50);
+  await expect(page.locator("#playerExerciseName")).toHaveText("Hip Rotation");
+  expect(await page.evaluate(()=>window.__spoken)).toContain("Hip Rotation. 2 reps.");
+  await page.locator("#pauseBtn").click();
+  await page.locator('button[onclick="nextExercise()"]').click();
+  await expect(page.locator("#playerExerciseName")).toHaveText("Plank Hold");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#existingBatchScreen.active")).toBeVisible();
+  await page.getByRole("button", {name:"Back to batches",exact:true}).click();
+  await expect(page.locator("#homeScreen.active")).toBeVisible();
+});
+
+test("embedded member playback reports its state and accepts parent close messages", async ({ page }) => {
+  await page.route("**/member-host", route => route.fulfill({ contentType:"text/html", body: `<script>window.messages=[];addEventListener('message',e=>messages.push(e.data));</script><iframe title="Member" style="width:100%;height:90vh" src="/?view=member"></iframe>` }));
+  await page.goto("/member-host"); await page.clock.runFor(350);
+  const child=page.frameLocator('iframe[title="Member"]');
+  await child.getByRole("button", {name:"Test class",exact:true}).click();
+  await child.getByRole("button", {name:"Play batch with sound",exact:true}).click();
+  await page.clock.runFor(50);
+  await expect.poll(()=>page.evaluate(()=>window.messages.some(message=>message.type==='zenith-functional-ready'))).toBe(true);
+  await expect.poll(()=>page.evaluate(()=>window.messages.some(message=>message.type==='zenith-functional-playback' && message.playing===true))).toBe(true);
+  await page.evaluate(()=>document.querySelector('iframe').contentWindow.postMessage({type:'zenith-functional-close'},location.origin));
+  await expect(child.locator("#existingBatchScreen.active")).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.messages.at(-1)?.playing)).toBe(false);
+});

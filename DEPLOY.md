@@ -10,6 +10,8 @@ The backend maps Supabase id and music_key fields to the August interface's _id 
 
 Health: /api/health. Batch CRUD: /api/batches and /api/batches/:id.
 
+Zenith embeds `/?view=member` for its Functional Batch tab. This view shows saved batches, ordered variation details, and playback only. Programming screens/actions are hidden and guarded; the regular interface keeps all creation/editing controls. The shared testing API's existing access model is unchanged. Frame messages contain only readiness/playback state; the Zenith parent validates the exact origin and source window before expanding the player. Quit and Escape return to the batch, and page teardown stops playback. Members use the same saved data and playback implementation as the programming interface.
+
 The built-in library contains 32 clips from LBp7ez0VzaI: 6 Warm-up, 15 Functional Training, and 11 Core & Abs Training. Warm-up Toe Touch is distinct from the core Toe Touch clip. Custom variations appear under My Variations. Existing batch names and clip settings remain editable even when they use previous exercise labels.
 
 From the repository root, run `npm ci`, then `npx playwright install chromium`. Install the application with `npm ci` inside functional-batch-web. Run `npm test` from the root for backend compatibility tests and browser regressions. The browser suite stubs API, YouTube, speech and media to exercise timing, failures, captions, editing, and four viewport sizes; it does not guarantee third-party video availability. Workout timing continues if video or speech fails, and backgrounding the page pauses the session. Captions are cleared on player ready/module/state changes. Text burned into source video cannot be removed by the player.

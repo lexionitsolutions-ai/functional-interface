@@ -1,3 +1,5 @@
+const memberView = new URLSearchParams(window.location.search).get("view") === "member";
+document.body.classList.toggle("member-view", memberView);
 const videoLibrary = {
   "Wrist Curls": {
     "id": "LBp7ez0VzaI",
@@ -527,6 +529,9 @@ function switchScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
   document.getElementById(id).classList.add("active");
   document.body.classList.toggle("workout-mode", id === "playerScreen");
+  if (memberView && window.parent !== window) {
+    window.parent.postMessage({ type: "zenith-functional-playback", playing: id === "playerScreen" }, "*");
+  }
 }
 
 // -------- HOME --------
@@ -543,6 +548,7 @@ function goHome() {
 }
 
 function startCreateBatch() {
+  if (memberView) return;
   batchMode = "create";
   editingBatchId = null;
   editingBatchName = "";
@@ -556,6 +562,7 @@ function startCreateBatch() {
 }
 
 function openAddVariationScreen() {
+  if (memberView) return;
   renderDeleteVariationOptions();
   switchScreen("addVariationScreen");
   document.querySelector(".bottom-nav").classList.remove("hidden");
@@ -577,6 +584,7 @@ function clearAddVariationForm() {
 }
 
 function saveCustomVariation() {
+  if (memberView) return;
   const name = document.getElementById("variationNameInput").value.trim();
   const youtubeUrl = document.getElementById("variationYoutubeInput").value.trim();
   const start = parseTimeInput(document.getElementById("variationStartInput").value || "0");
@@ -649,6 +657,7 @@ function renderDeleteVariationOptions() {
 }
 
 function deleteCustomVariation() {
+  if (memberView) return;
   const select = document.getElementById("deleteVariationSelect");
   if (!select || !select.value) {
     alert("No saved variation selected.");
@@ -680,6 +689,9 @@ function renderSavedBatches() {
     const div = document.createElement("div");
     div.className = "card";
     div.innerText = batch.name;
+    div.tabIndex = 0;
+    div.setAttribute("role", "button");
+    div.onkeydown = event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openExistingBatch(index); } };
     div.onclick = () => openExistingBatch(index);
     list.appendChild(div);
   });
@@ -688,6 +700,7 @@ function renderSavedBatches() {
 // -------- VIDEO LIBRARY --------
 
 function openVideoLibrary() {
+  if (memberView) return;
   configureLibraryButtons();
   updateSelectedCount();
   switchScreen("libraryScreen");
@@ -820,6 +833,7 @@ function renderSelectedExercises() {
 // -------- POPUP --------
 
 function openPopup(name, index = null) {
+  if (memberView) return;
   editingIndex = index;
   const existing = index !== null ? currentBatch[index] : null;
   popupVideoData = existing
@@ -899,6 +913,7 @@ function previewPopupVariation() {
 }
 
 function addToBatch() {
+  if (memberView) return;
   const exerciseName = document.getElementById("popupName").value;
 const videoData = popupVideoData;
   if (!videoData) {
@@ -968,6 +983,14 @@ function renderBatchRows(id) {
     const row = document.createElement("div"); row.className = "exercise-item";
     const title = document.createElement("span");
     title.textContent = ex.name + " | Reps: " + ex.reps + " | Sec/Rep: " + ex.repTime;
+    if (memberView) {
+      const play = document.createElement("button");
+      play.type = "button";
+      play.textContent = "Play variation";
+      play.setAttribute("aria-label", `Play ${ex.name} at position ${index + 1}`);
+      play.onclick = () => startWorkout(index);
+      row.append(title, play); list.appendChild(row); return;
+    }
     const actions = document.createElement("div"); actions.className = "row-actions";
     for (const [label, action, disabled] of [
       ["Up", () => moveVariation(index, -1), index === 0],
@@ -986,6 +1009,7 @@ function renderBatchRows(id) {
 // -------- SAVE BATCH --------
 
 async function saveBatch() {
+  if (memberView) return;
   if (currentBatch.length === 0) {
     alert("Add at least one exercise before saving.");
     return;
@@ -1053,7 +1077,7 @@ async function loadSavedBatches() {
   }
 
   try {
-    const res = await fetch(apiUrl("/api/batches"));
+    const res = await fetch(apiUrl("/api/batches"), { cache: "no-store" });
     if (!res.ok) {
       throw new Error("Failed to fetch batches");
     }
@@ -1063,6 +1087,12 @@ async function loadSavedBatches() {
     renderSavedBatches();
   } catch (err) {
     console.error("Error loading batches:", err);
+    const list = document.getElementById("batchList");
+    list.textContent = "Batches could not load. Please try again.";
+    const retry = document.createElement("button");
+    retry.textContent = "Retry loading batches";
+    retry.onclick = loadSavedBatches;
+    list.appendChild(retry);
   }
 }
 
@@ -1099,6 +1129,7 @@ function renderExistingBatch() {
 }
 
 function moveVariation(index, direction) {
+  if (memberView) return;
   if (!Array.isArray(currentBatch)) return;
 
   const nextIndex = index + direction;
@@ -1113,6 +1144,7 @@ function moveVariation(index, direction) {
 }
 
 function removeVariation(index) {
+  if (memberView) return;
   if (!Array.isArray(currentBatch)) return;
   currentBatch.splice(index, 1);
   updateSelectedCount();
@@ -1124,6 +1156,7 @@ function removeVariation(index) {
 }
 
 async function saveExistingBatch() {
+  if (memberView) return;
   if (!editingBatchId) {
     alert("No batch selected.");
     return;
@@ -1175,6 +1208,7 @@ async function saveExistingBatch() {
 }
 
 async function deleteExistingBatch() {
+  if (memberView) return;
   if (!editingBatchId) {
     alert("No batch selected.");
     return;
@@ -1232,6 +1266,7 @@ async function deleteExistingBatch() {
 // -------- DUPLICATE BATCH --------
 
 async function duplicateBatch() {
+  if (memberView) return;
   if (!Array.isArray(currentBatch) || currentBatch.length === 0) {
     alert("Nothing to duplicate.");
     return;
@@ -1285,14 +1320,14 @@ function filterExercises() {
 
 
 
-function startWorkout() {
+function startWorkout(index = 0) {
 
   if (!activeBatch || !activeBatch.exercises?.length) {
     alert("No active batch found");
     return;
   }
 
-  currentExerciseIndex = 0;
+  currentExerciseIndex = Number.isInteger(index) && index >= 0 && index < activeBatch.exercises.length ? index : 0;
   switchScreen("playerScreen");
   document.querySelector(".bottom-nav").classList.add("hidden");
 
@@ -1564,8 +1599,27 @@ document.addEventListener("visibilitychange", () => {
 });
 
 
-window.onload = () => {
+window.addEventListener("message", event => {
+  if (!memberView || event.source !== window.parent) return;
+  if (event.data?.type === "zenith-functional-close" && workoutActive) quitWorkout();
+  if (event.data?.type === "zenith-functional-handshake") {
+    window.parent.postMessage({ type: "zenith-functional-ready" }, "*");
+    window.parent.postMessage({ type: "zenith-functional-playback", playing: workoutActive }, "*");
+  }
+});
+document.addEventListener("keydown", event => {
+  if (memberView && event.key === "Escape" && workoutActive) quitWorkout();
+});
+window.addEventListener("pagehide", () => { if (workoutActive) stopWorkoutPlayback(); });
+
+function initializeApp() {
+  if (memberView) {
+    document.querySelector("#homeScreen h1").textContent = "Functional batches";
+    document.querySelector("#homeScreen h2").textContent = "Choose a batch to view its variations and train with sound.";
+    if (window.parent !== window) window.parent.postMessage({ type: "zenith-functional-ready" }, "*");
+  }
   loadCustomVariations();
   setupBgMusicFallback();
   loadSavedBatches();
-};
+}
+initializeApp();

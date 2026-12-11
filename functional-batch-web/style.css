@@ -1808,3 +1808,29 @@ body.workout-mode #playerScreen {
     box-shadow: 0 10px 22px rgba(220, 38, 38, 0.28);
   }
 }
+
+/* Zenith members browse and play; programming stays in the separate interface. */
+.member-only { display: none; }
+.member-view body { padding: 16px 14px 24px; }
+.member-view .screen { padding-bottom: 20px; }
+.member-view .bottom-nav,
+.member-view .top-actions,
+.member-view #existingBatchScreen > label,
+.member-view #existingBatchScreen > select,
+.member-view #existingBatchScreen > .bottom-actions,
+.member-view #libraryScreen,
+.member-view #addVariationScreen,
+.member-view #reviewScreen,
+.member-view #popup { display: none !important; }
+.member-view .member-only { display: block; }
+.member-view .member-batch-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.member-view .member-batch-actions button,
+.member-view #memberRefresh { min-height: 44px; padding: 10px 16px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: white; cursor: pointer; }
+.member-view .member-batch-actions button.primary { background: #dfc33d; color: #07110e; border-color: #dfc33d; }
+.member-view #memberRefresh { margin-top: 18px; }
+.member-view #homeScreen h2 { font-size: 14px; font-weight: 400; line-height: 1.5; }
+.member-view .batch-list { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.member-view .batch-list > div { text-align: left; justify-content: flex-start; min-height: 88px; border-color: #dfc33d44; }
+.member-view .batch-list > div:focus-visible { outline: 2px solid #dfc33d; outline-offset: 3px; }
+.member-view body.workout-mode { padding: 0; }
+.member-view #playerScreen { padding-bottom: 0; }
